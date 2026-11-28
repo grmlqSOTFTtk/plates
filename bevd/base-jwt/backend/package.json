@@ -28,7 +28,7 @@
 		"@grpc/grpc-js": "^1.14.7",
 		"@grpc/proto-loader": "^0.8.1",
 		"@node-rs/argon2": "^2.2.2",
-		"@trpc/server": "^11.29.7",
+		"@trpc/server": "^11.31.3",
 		"arktype": "^2.2.10",
 		"cookie": "^2.0.2",
 		"drizzle-orm": "^0.45.4",
@@ -39,11 +39,11 @@
 		"pino-pretty": "^13.2.0"
 	},
 	"devDependencies": {
-		"@electric-sql/pglite": "^0.5.17",
+		"@electric-sql/pglite": "^0.6.0",
 		"@types/bun": "^1.4.5",
 		"@types/pg": "^8.23.1",
-		"@vitest/coverage-v8": "^5.1.1",
+		"@vitest/coverage-v8": "^5.1.2",
 		"drizzle-kit": "^0.31.11",
-		"vitest": "^5.1.1"
+		"vitest": "^5.1.2"
 	}
 }
