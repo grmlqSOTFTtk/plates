@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env and fill it in}
       POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env and fill it in}
