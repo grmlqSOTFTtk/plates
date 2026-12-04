@@ -81,5 +81,8 @@
 		"lefthook": false,
 		"prisma": false,
 		"unrs-resolver": false
+	},
+	"overrides": {
+		"effect": "^3.22.1"
 	}
 }
