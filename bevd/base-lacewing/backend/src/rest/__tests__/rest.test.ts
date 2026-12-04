@@ -193,6 +193,23 @@ describe("rest api", () => {
 		expect(await status("publishedOnly=yes")).toBe(400);
 	});
 
+	it("names each field a body fails on, one line per field", async () => {
+		const user = await seedUser(db);
+
+		const response = await rest.call("POST", "/api/v1/posts", {
+			body: { title: "", body: 1 },
+			headers: { authorization: `Bearer ${await accessTokenFor(user)}` },
+		});
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toMatchObject({
+			error: {
+				code: "BAD_REQUEST",
+				message: "title must be non-empty\nbody must be a string",
+			},
+		});
+	});
+
 	it("answers malformed JSON with a 400 and a request id", async () => {
 		const response = await rest.handle(
 			new Request("http://localhost/api/v1/auth/login", {

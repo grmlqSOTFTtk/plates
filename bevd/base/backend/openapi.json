@@ -180,26 +180,10 @@
 						"required": true,
 						"description": "a UUID",
 						"schema": {
-							"anyOf": [
-								{
-									"type": "string",
-									"description": "a UUID",
-									"format": "uuid",
-									"pattern": "^[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}$"
-								},
-								{
-									"const": "00000000-0000-0000-0000-000000000000",
-									"description": "a UUID",
-									"format": "uuid"
-								},
-								{
-									"const": "ffffffff-ffff-ffff-ffff-ffffffffffff",
-									"description": "a UUID",
-									"format": "uuid"
-								}
-							],
+							"type": "string",
 							"description": "a UUID",
-							"format": "uuid"
+							"format": "uuid",
+							"pattern": "^(?:[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}|0{8}-(?:0{4}-){3}0{12}|[Ff]{8}-(?:[Ff]{4}-){3}[Ff]{12})$"
 						}
 					}
 				],
@@ -254,6 +238,7 @@
 				"type": "object",
 				"properties": {
 					"status": {
+						"type": "string",
 						"const": "ok"
 					},
 					"uptime": {
@@ -277,26 +262,10 @@
 						"format": "date-time"
 					},
 					"id": {
-						"anyOf": [
-							{
-								"type": "string",
-								"description": "a UUID",
-								"format": "uuid",
-								"pattern": "^[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}$"
-							},
-							{
-								"const": "00000000-0000-0000-0000-000000000000",
-								"description": "a UUID",
-								"format": "uuid"
-							},
-							{
-								"const": "ffffffff-ffff-ffff-ffff-ffffffffffff",
-								"description": "a UUID",
-								"format": "uuid"
-							}
-						],
+						"type": "string",
 						"description": "a UUID",
-						"format": "uuid"
+						"format": "uuid",
+						"pattern": "^(?:[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}|0{8}-(?:0{4}-){3}0{12}|[Ff]{8}-(?:[Ff]{4}-){3}[Ff]{12})$"
 					},
 					"published": {
 						"type": "boolean"
@@ -332,6 +301,7 @@
 						"type": "object",
 						"properties": {
 							"code": {
+								"type": "string",
 								"enum": [
 									"BAD_REQUEST",
 									"CONFLICT",

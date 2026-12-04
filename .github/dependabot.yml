@@ -14,6 +14,11 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    # Held on 6.0, as in scripts/update-deps.sh: TypeScript 7 has no compiler API
+    # for typescript-eslint, ts-jest or vue-tsc to load.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=6.1"]
 
   # bevd templates (bun workspaces, bun.lock at the template root)
   - package-ecosystem: bun
@@ -27,6 +32,11 @@ updates:
     groups:
       bun-minor-patch:
         update-types: [minor, patch]
+    # Held on 6.0, as in scripts/update-deps.sh: TypeScript 7 has no compiler API
+    # for typescript-eslint, ts-jest or vue-tsc to load.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=6.1"]
 
   # Spring Boot template
   - package-ecosystem: maven

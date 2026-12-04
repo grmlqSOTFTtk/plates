@@ -19,7 +19,7 @@ const config: Config = {
 	// cannot require() them, so they are transpiled like our own sources.
 	transformIgnorePatterns: ["node_modules/(?!(lacewing|jose)/)"],
 	transform: {
-		"^.+\\.[tj]s$": ["ts-jest", { tsconfig: { allowJs: true } }],
+		"^.+\\.[tj]s$": ["ts-jest", { tsconfig: { allowJs: true, rootDir: "." } }],
 	},
 	moduleNameMapper: {
 		"^@/(.*)$": "<rootDir>/$1",

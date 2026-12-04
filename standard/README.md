@@ -16,7 +16,7 @@ the copies, so a fix made here has to be copied into the other templates by hand
 | `commitlint.config.js` | Conventional Commits. |
 | `lefthook.yml` | Git hooks: lints the commit message and staged files. |
 | `.vscode/` | ESLint autofix on save, recommended extensions. |
-| `.github/workflows/ci.yml` | Lint, build, then test on Node 24. |
+| `.github/workflows/ci.yml` | Lint, typecheck, build, then test on Node 24. |
 
 ## Applying it to a template
 
@@ -28,9 +28,10 @@ npm i -D typescript @tsconfig/node24 \
          lefthook @commitlint/cli @commitlint/config-conventional
 ```
 
-CI calls `npm run lint`, `npm run build` and `npm test`, so the template's `package.json`
-needs those scripts (`build` is `tsc -p tsconfig.build.json`), `"prepare": "lefthook
-install"`, and `"engines": { "node": ">=24.0.0" }`.
+CI calls `npm run lint`, `npm run typecheck`, `npm run build` and `npm test`, so the
+template's `package.json` needs those scripts (`build` is `tsc -p tsconfig.build.json`,
+`typecheck` is `tsc --noEmit`), `"prepare": "lefthook install"`, and
+`"engines": { "node": ">=24.0.0" }`.
 
 ## Notes
 
@@ -43,14 +44,26 @@ and never emits, and `tsconfig.build.json` narrows to shippable source and owns
 `rootDir`/`outDir`. The build uses the build config; type-checking, ESLint and Jest use
 the full one.
 
+### Install scripts
+
+npm runs no dependency install script that `package.json` has not decided on, and warns
+about each one. Every template lists them under `allowScripts`, all `false`, because none
+is needed: lefthook's postinstall repeats `prepare`, esbuild's only checks a binary its
+platform package already ships, argon2 loads its bundled prebuild, and Prisma generates
+through the template's own `postinstall`. `@scarf/scarf`, pulled in by
+`swagger-ui-express`, sends install telemetry. After adding a dependency, run
+`npm install-scripts ls` and add whatever it lists.
+
 ### Other things to know
 
 - `@tsconfig/node24` must be a real devDependency. If TypeScript cannot resolve an
   `extends` target it does not error; it silently falls back to compiler defaults (no
   `esModuleInterop`, `target: es5`) and buries you in unrelated type errors. Keep its
   major in step with `.nvmrc`.
-- TypeScript stays on 5.x. `ts-jest` declares `typescript >=4.3 <7`, so TypeScript 7 will
-  not install alongside it. Revisit when ts-jest supports it.
+- TypeScript is pinned `~6.0.3`. TypeScript 7 ships no compiler API: `ts-jest` declares
+  `typescript >=4.3 <7` and typescript-eslint caps its peer below 6.1, so 7 will not
+  install alongside them. `scripts/update-deps.sh` and Dependabot both hold it back.
+  Revisit when typescript-eslint supports 7.
 - Formatting is `.editorconfig` only: tabs, width 4, LF, final newline. There is no
   Prettier step. ESLint checks correctness, not layout.
 - `no-console` is an error. Templates ship a logger. The exception is bootstrap code that

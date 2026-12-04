@@ -8,8 +8,6 @@ import {
 	readTokenCookie,
 	parseBearer,
 	JWTError,
-	JWTExpired,
-	JWTRevoked,
 	type JwtPayLoad,
 } from "lacewing";
 import { env } from "../config/env";
@@ -206,28 +204,21 @@ export const authenticate = async (
 		req.user = await verifyAccessToken(token);
 		next();
 	} catch (error) {
-		if (error instanceof JWTExpired)
-			throw createError(401, "Access token expired");
-		if (error instanceof JWTRevoked)
-			throw createError(401, "Access token revoked");
-		// Any other lacewing rejection - bad signature, wrong typ, wrong
-		// audience, malformed bearer header - is a plain 401. No oracle.
-		if (error instanceof JWTError)
-			throw createError(401, "Invalid access token");
-		throw error;
-	}
-};
+		if (!(error instanceof JWTError)) throw error;
 
-export const optionalAuth = async (
-	req: Request,
-	_res: Response,
-	next: NextFunction
-): Promise<void> => {
-	try {
-		const token = extractAccessToken(req);
-		if (token) req.user = await verifyAccessToken(token);
-	} catch {
-		// Token invalid, expired or revoked - continue anonymously.
+		switch (error.code) {
+			case "JWT_EXPIRED":
+				throw createError(401, "Access token expired");
+			case "JWT_REVOKED":
+				throw createError(401, "Access token revoked");
+			case "REVOCATION_CHECK_FAILED":
+				// The revocation store failed. A 401 would log every user out for the
+				// length of the outage and hide it; a 500 gets logged.
+				throw error;
+			default:
+				// Bad signature, wrong typ or audience, malformed bearer header:
+				// one plain 401, so the caller learns nothing about which.
+				throw createError(401, "Invalid access token");
+		}
 	}
-	next();
 };

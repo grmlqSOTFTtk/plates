@@ -38,8 +38,9 @@ Users are an in-memory `Map` in `controllers/user.controller.ts`.
   `buildTokenCookie` always emits `HttpOnly; Secure; SameSite`, which is why there is no
   `COOKIE_SECURE`; the refresh cookie is path-scoped to the refresh endpoint.
   `parseBearer` does strict RFC 6750 parsing for non-browser clients: one header, one
-  scheme, one token, never the query string. `JWTExpired`, `JWTRevoked` and every other
-  failure reach the client as a plain 401.
+  scheme, one token, never the query string. Every `JWTError` reaches the client as a
+  plain 401, except `REVOCATION_CHECK_FAILED`: the revocation store failing is an outage,
+  so it is a logged 500 and refresh leaves the session cookies in place.
 - `auth.controller.ts`: every token has a unique `jti`. Logout revokes the access token
   immediately; refresh revokes the refresh token it consumed, so a stolen one works once
   at most.

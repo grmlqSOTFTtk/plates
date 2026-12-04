@@ -214,7 +214,7 @@ describe("rest api", () => {
 		expect(tooMany.status).toBe(400);
 		expect(await errorOf(tooMany)).toMatchObject({
 			code: "BAD_REQUEST",
-			message: "limit must be at most 100 (was 101)",
+			message: "limit must be at most 100",
 		});
 
 		const zero = await call("GET", "/posts?limit=0");
@@ -278,7 +278,7 @@ describe("rest api", () => {
 			message: (fromService as AppError).message,
 		});
 		expect((fromService as AppError).message).toBe(
-			"body must be a string (was a number)\ntitle must be non-empty",
+			"title must be non-empty\nbody must be a string",
 		);
 	});
 

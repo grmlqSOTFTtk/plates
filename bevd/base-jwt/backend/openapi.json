@@ -59,7 +59,7 @@
 								"properties": {
 									"email": {
 										"type": "string",
-										"pattern": "^[\\w%+.-]+@[\\d.A-Za-z-]+\\.[A-Za-z]{2,}$",
+										"pattern": "^[\\w%'+-]+(?:\\.[\\w%'+-]+)*@[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?(?:\\.[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?)*\\.[A-Za-z]{2,}$",
 										"format": "email"
 									},
 									"password": {
@@ -385,26 +385,10 @@
 						"in": "path",
 						"required": true,
 						"schema": {
-							"anyOf": [
-								{
-									"type": "string",
-									"description": "a UUID",
-									"format": "uuid",
-									"pattern": "^[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}$"
-								},
-								{
-									"const": "00000000-0000-0000-0000-000000000000",
-									"description": "a UUID",
-									"format": "uuid"
-								},
-								{
-									"const": "ffffffff-ffff-ffff-ffff-ffffffffffff",
-									"description": "a UUID",
-									"format": "uuid"
-								}
-							],
+							"type": "string",
 							"description": "a UUID",
-							"format": "uuid"
+							"format": "uuid",
+							"pattern": "^(?:[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}|0{8}-(?:0{4}-){3}0{12}|[Ff]{8}-(?:[Ff]{4}-){3}[Ff]{12})$"
 						}
 					}
 				],
@@ -474,35 +458,20 @@
 					},
 					"email": {
 						"type": "string",
-						"pattern": "^[\\w%+.-]+@[\\d.A-Za-z-]+\\.[A-Za-z]{2,}$",
+						"pattern": "^[\\w%'+-]+(?:\\.[\\w%'+-]+)*@[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?(?:\\.[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?)*\\.[A-Za-z]{2,}$",
 						"format": "email"
 					},
 					"id": {
-						"anyOf": [
-							{
-								"type": "string",
-								"description": "a UUID",
-								"format": "uuid",
-								"pattern": "^[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}$"
-							},
-							{
-								"const": "00000000-0000-0000-0000-000000000000",
-								"description": "a UUID",
-								"format": "uuid"
-							},
-							{
-								"const": "ffffffff-ffff-ffff-ffff-ffffffffffff",
-								"description": "a UUID",
-								"format": "uuid"
-							}
-						],
+						"type": "string",
 						"description": "a UUID",
-						"format": "uuid"
+						"format": "uuid",
+						"pattern": "^(?:[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}|0{8}-(?:0{4}-){3}0{12}|[Ff]{8}-(?:[Ff]{4}-){3}[Ff]{12})$"
 					},
 					"name": {
 						"type": "string"
 					},
 					"role": {
+						"type": "string",
 						"enum": [
 							"admin",
 							"user"
@@ -527,6 +496,7 @@
 				"type": "object",
 				"properties": {
 					"ok": {
+						"type": "boolean",
 						"const": true
 					}
 				},
@@ -539,26 +509,10 @@
 				"type": "object",
 				"properties": {
 					"authorId": {
-						"anyOf": [
-							{
-								"type": "string",
-								"description": "a UUID",
-								"format": "uuid",
-								"pattern": "^[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}$"
-							},
-							{
-								"const": "00000000-0000-0000-0000-000000000000",
-								"description": "a UUID",
-								"format": "uuid"
-							},
-							{
-								"const": "ffffffff-ffff-ffff-ffff-ffffffffffff",
-								"description": "a UUID",
-								"format": "uuid"
-							}
-						],
+						"type": "string",
 						"description": "a UUID",
-						"format": "uuid"
+						"format": "uuid",
+						"pattern": "^(?:[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}|0{8}-(?:0{4}-){3}0{12}|[Ff]{8}-(?:[Ff]{4}-){3}[Ff]{12})$"
 					},
 					"body": {
 						"type": "string"
@@ -568,26 +522,10 @@
 						"format": "date-time"
 					},
 					"id": {
-						"anyOf": [
-							{
-								"type": "string",
-								"description": "a UUID",
-								"format": "uuid",
-								"pattern": "^[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}$"
-							},
-							{
-								"const": "00000000-0000-0000-0000-000000000000",
-								"description": "a UUID",
-								"format": "uuid"
-							},
-							{
-								"const": "ffffffff-ffff-ffff-ffff-ffffffffffff",
-								"description": "a UUID",
-								"format": "uuid"
-							}
-						],
+						"type": "string",
 						"description": "a UUID",
-						"format": "uuid"
+						"format": "uuid",
+						"pattern": "^(?:[\\dA-Fa-f]{8}-[\\dA-Fa-f]{4}-[1-8][\\dA-Fa-f]{3}-[89ABab][\\dA-Fa-f]{3}-[\\dA-Fa-f]{12}|0{8}-(?:0{4}-){3}0{12}|[Ff]{8}-(?:[Ff]{4}-){3}[Ff]{12})$"
 					},
 					"published": {
 						"type": "boolean"
@@ -621,6 +559,7 @@
 				"type": "object",
 				"properties": {
 					"status": {
+						"type": "string",
 						"const": "ok"
 					},
 					"uptime": {
@@ -640,6 +579,7 @@
 						"type": "object",
 						"properties": {
 							"code": {
+								"type": "string",
 								"enum": [
 									"BAD_REQUEST",
 									"CONFLICT",

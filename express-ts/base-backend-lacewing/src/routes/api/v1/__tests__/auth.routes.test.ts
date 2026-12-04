@@ -1,5 +1,6 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import request from "supertest";
+import { authKit } from "../../../../config/lacewing";
 import { createTestApp } from "../../../../test/app";
 import { asUser, cookiePairs, loginSession } from "../../../../test/auth";
 
@@ -97,6 +98,7 @@ describe("Auth Routes", () => {
 				.set("Cookie", `access_token=${forged}`);
 
 			expect(response.status).toBe(401);
+			expect(response.body.message).toBe("Invalid access token");
 		});
 
 		it("rejects a refresh token used as an access token (typ confusion)", async () => {
@@ -164,6 +166,7 @@ describe("Auth Routes", () => {
 				.set("Cookie", `access_token=${session.accessToken}`);
 
 			expect(replay.status).toBe(401);
+			expect(replay.body.message).toBe("Access token revoked");
 		});
 
 		it("requires a CSRF token", async () => {
@@ -174,6 +177,42 @@ describe("Auth Routes", () => {
 				.set(asUser(session));
 
 			expect(response.status).toBe(403);
+		});
+	});
+
+	describe("revocation store failure", () => {
+		afterEach(() => {
+			jest.restoreAllMocks();
+		});
+
+		it("answers 500, not 401, so an outage is not mistaken for a logout", async () => {
+			const session = await loginSession(app);
+			const { revocation } = await authKit();
+			jest
+				.spyOn(revocation, "isRevoked")
+				.mockRejectedValue(new Error("store unreachable"));
+
+			const response = await request(app)
+				.get("/api/v1/auth/me")
+				.set("Cookie", `access_token=${session.accessToken}`);
+
+			expect(response.status).toBe(500);
+			expect(response.body.message).toBe("Internal server error");
+		});
+
+		it("keeps the session cookies when a refresh hits the outage", async () => {
+			const session = await loginSession(app);
+			const { revocation } = await authKit();
+			jest
+				.spyOn(revocation, "isRevoked")
+				.mockRejectedValue(new Error("store unreachable"));
+
+			const response = await request(app)
+				.post("/api/v1/auth/refresh")
+				.set(asUser(session));
+
+			expect(response.status).toBe(500);
+			expect(response.headers["set-cookie"]).toBeUndefined();
 		});
 	});
 

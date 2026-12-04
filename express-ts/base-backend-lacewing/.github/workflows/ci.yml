@@ -1,4 +1,4 @@
-# Lints, builds and tests the project.
+# Lints, typechecks, builds and tests the project.
 # See: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
 name: CI
 on:
@@ -21,9 +21,9 @@ permissions:
     contents: read
 
 jobs:
-    # Lint and build once, on the project's pinned Node version.
+    # Lint, typecheck and build once, on the project's pinned Node version.
     quality:
-        name: lint & build
+        name: lint, typecheck & build
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -34,6 +34,9 @@ jobs:
             - run: npm ci
             - name: Lint
               run: npm run lint
+            # build compiles tsconfig.build.json, which leaves the tests out.
+            - name: Typecheck
+              run: npm run typecheck
             - name: Build
               run: npm run build
 

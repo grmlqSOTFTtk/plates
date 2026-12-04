@@ -143,21 +143,3 @@ export const authenticate = (
 		throw error;
 	}
 };
-
-export const optionalAuth = (
-	req: Request,
-	_res: Response,
-	next: NextFunction
-): void => {
-	const token = readAccessCookie(req);
-
-	if (token) {
-		try {
-			req.user = verifyAccessToken(token);
-		} catch {
-			// Token invalid or expired, continue without user
-		}
-	}
-
-	next();
-};

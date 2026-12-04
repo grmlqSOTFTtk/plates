@@ -35,7 +35,14 @@ run() { # run <label> <dir> <cmd...>; keep going on failure, report at end
   if ! (cd "$dir" && "$@"); then FAILED+=("$label"); fi
 }
 
-ncu_args=(--target "$TARGET")
+# Held at their current major. Delete an entry once its reason no longer holds.
+#   typescript: 7.0 ships no compiler API. typescript-eslint caps its peer below 6.1,
+#   and vue-tsc cannot load 7 at all although its peer range says >=5.
+HELD=(typescript)
+
+# --peer keeps a bump inside the peer ranges of what is installed, which catches the
+# typescript-eslint case on its own; HELD covers packages whose peer ranges are wrong.
+ncu_args=(--target "$TARGET" --peer --reject "$(IFS=,; echo "${HELD[*]}")")
 [[ $DRY -eq 0 ]] && ncu_args+=(-u)
 
 # express-ts: plain npm projects with package-lock.json

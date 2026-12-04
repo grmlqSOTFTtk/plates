@@ -89,7 +89,10 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
 			csrfToken: generateToken(req, res),
 		});
 	} catch (error) {
+		// REVOCATION_CHECK_FAILED means the revocation store itself failed. Clearing
+		// the cookies for it would log the user out over our own outage.
 		if (!(error instanceof JWTError)) throw error;
+		if (error.code === "REVOCATION_CHECK_FAILED") throw error;
 
 		clearAuthCookies(res);
 		throw createError(401, "Invalid or expired refresh token");

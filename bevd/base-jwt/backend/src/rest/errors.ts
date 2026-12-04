@@ -52,7 +52,7 @@ export function restErrors(log: Logger) {
 				// as a bulleted list, because it calls arktype's `.assert()`; same facts.)
 				const message =
 					code === "VALIDATION"
-						? error.all.map((issue) => issue.message).join("\n")
+						? error.all.map(issueLine).join("\n")
 						: "Malformed request body";
 
 				return { error: { code: "BAD_REQUEST", message, requestId } };
@@ -63,4 +63,13 @@ export function restErrors(log: Logger) {
 
 			return { error: { code: "INTERNAL", message: "Internal server error", requestId } };
 		});
+}
+
+/**
+ * A Standard Schema issue's message has no field name in it ("must be non-empty"); arktype
+ * prefixes the path only in its `summary`, which is what parseInput sends. Prefixing it here
+ * gives REST the same line, and a client can tell which field was wrong.
+ */
+function issueLine(issue: { path: string; message: string }): string {
+	return issue.path === "root" ? issue.message : `${issue.path} ${issue.message}`;
 }
