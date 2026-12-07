@@ -1,0 +1,33 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "typecheck: backend (watch)",
+			"type": "shell",
+			"command": "bunx tsc --noEmit --watch -p tsconfig.json",
+			"options": { "cwd": "${workspaceFolder}/backend" },
+			"isBackground": true,
+			"problemMatcher": {
+				"base": "$tsc-watch",
+				"fileLocation": ["relative", "${workspaceFolder}/backend"]
+			}
+		},
+		{
+			"label": "typecheck: frontend (watch)",
+			"type": "shell",
+			"command": "bunx vue-tsc --noEmit --watch -p tsconfig.json",
+			"options": { "cwd": "${workspaceFolder}/frontend" },
+			"isBackground": true,
+			"problemMatcher": {
+				"base": "$tsc-watch",
+				"fileLocation": ["relative", "${workspaceFolder}/frontend"]
+			}
+		},
+		{
+			"label": "typecheck: watch all",
+			"dependsOn": ["typecheck: backend (watch)", "typecheck: frontend (watch)"],
+			"runOptions": { "runOn": "folderOpen" },
+			"problemMatcher": []
+		}
+	]
+}
