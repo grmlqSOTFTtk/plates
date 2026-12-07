@@ -15,7 +15,7 @@ the copies, so a fix made here has to be copied into the other templates by hand
 | `.gitignore` | Node/TypeScript ignores. Commits `.env.example`, ignores every other `.env`. |
 | `commitlint.config.js` | Conventional Commits. |
 | `lefthook.yml` | Git hooks: lints the commit message and staged files. |
-| `.vscode/` | ESLint autofix on save, recommended extensions. |
+| `.vscode/` | ESLint autofix on save, project-wide type errors, a `tsc --watch` task that starts on folder open, recommended extensions. |
 | `.github/workflows/ci.yml` | Lint, typecheck, build, then test on Node 24. |
 
 ## Applying it to a template

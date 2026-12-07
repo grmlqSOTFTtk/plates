@@ -1,0 +1,13 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "typecheck (watch)",
+			"type": "shell",
+			"command": "npx tsc --noEmit --watch -p tsconfig.json",
+			"isBackground": true,
+			"problemMatcher": "$tsc-watch",
+			"runOptions": { "runOn": "folderOpen" }
+		}
+	]
+}
