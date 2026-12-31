@@ -29,8 +29,9 @@ npm i -D typescript @tsconfig/node26 \
 ```
 
 CI calls `npm run lint`, `npm run typecheck`, `npm run build` and `npm test`, so the
-template's `package.json` needs those scripts (`build` is `tsc -p tsconfig.build.json`,
-`typecheck` is `tsc --noEmit`), `"prepare": "lefthook install"`, and
+template's `package.json` needs those scripts (`build` is
+`node node_modules/typescript7/bin/tsc -p tsconfig.build.json`,
+`typecheck` the same with `--noEmit`), `"prepare": "lefthook install"`, and
 `"engines": { "node": ">=26.0.0" }`.
 
 ## Notes
@@ -59,11 +60,11 @@ platform package already ships, and argon2 loads its bundled prebuild. `@scarf/s
   `extends` target it does not error; it silently falls back to compiler defaults (no
   `esModuleInterop`, `target: es5`) and buries you in unrelated type errors. Keep its
   major in step with `.nvmrc`.
-- TypeScript is installed twice. `typescript7` is the compiler: `tsc` in `build` and
-  `typecheck` is version 7. `typescript` is an alias of `@typescript/typescript6`, whose
-  command is `tsc6`, for tools that load the old compiler API, which 7 replaced:
-  typescript-eslint (peer below 6.1), `ts-jest` (below 7) and `vue-tsc`. Drop the alias
-  when they support 7.
+- TypeScript is installed twice. `typescript7` is the compiler. `typescript` is an alias of
+  `@typescript/typescript6`, for tools that load the old compiler API, which 7 replaced:
+  typescript-eslint (peer below 6.1), `ts-jest` (below 7) and `vue-tsc`. The alias brings
+  a second `tsc` command, and npm may link that one, so `build` and `typecheck` run
+  `node_modules/typescript7/bin/tsc` by path. Drop the alias when those tools support 7.
 - Formatting is `.editorconfig` only: tabs, width 4, LF, final newline. There is no
   Prettier step. ESLint checks correctness, not layout.
 - `no-console` is an error. Templates ship a logger. The exception is bootstrap code that

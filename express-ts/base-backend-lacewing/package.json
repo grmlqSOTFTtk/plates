@@ -4,7 +4,7 @@
 	"main": "index.js",
 	"scripts": {
 		"dev": "node --watch --env-file-if-exists=.env.development --import tsx ./src/main.ts",
-		"build": "tsc -p tsconfig.build.json",
+		"build": "node node_modules/typescript7/bin/tsc -p tsconfig.build.json",
 		"start": "node --env-file-if-exists=.env.production dist/main.js",
 		"test": "jest",
 		"test:watch": "jest --watch",
@@ -12,7 +12,7 @@
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
 		"prepare": "lefthook install",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
 		"openapi": "tsx src/scripts/generateOpenApi.ts",
 		"secrets": "node -e \"const r=()=>require('node:crypto').randomBytes(32).toString('base64url');for(const k of['JWT_SECRET','JWT_REFRESH_SECRET','COOKIE_SECRET','CSRF_SECRET'])console.log(k+'='+r())\""
 	},
