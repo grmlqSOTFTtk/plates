@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         properties = "management.server.port=0")
 class HealthProbeTest {
 
-    private static final PostgreSQLContainer DISPOSABLE = new PostgreSQLContainer("postgres:17-alpine");
+    private static final PostgreSQLContainer DISPOSABLE = new PostgreSQLContainer("postgres:19-alpine");
 
     static {
         DISPOSABLE.start();

@@ -3,7 +3,7 @@
 A Spring Boot REST service over Postgres. One resource, `users`, is implemented end to
 end as the example to copy.
 
-Spring Boot 4.1, Java 25, Postgres 17, Flyway, Hibernate.
+Spring Boot 4.2, Java 25, Postgres 19, Flyway, Hibernate.
 
 ## Running it
 

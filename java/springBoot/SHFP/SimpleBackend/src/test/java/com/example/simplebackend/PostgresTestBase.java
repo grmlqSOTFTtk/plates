@@ -16,7 +16,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 public abstract class PostgresTestBase {
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
 
     static {
         POSTGRES.start();
