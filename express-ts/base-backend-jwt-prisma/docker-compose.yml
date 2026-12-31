@@ -7,7 +7,7 @@
 # database, so it is not in this file.
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     container_name: jwt-prisma-backend-db
     restart: unless-stopped
     environment:
@@ -20,7 +20,7 @@ services:
       # will not start.
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
       # The suite runs against its own database so that a test run cannot
       # truncate the one you were working in. Runs only on a fresh volume.
       - ./scripts/create-test-database.sql:/docker-entrypoint-initdb.d/10-test-database.sql:ro

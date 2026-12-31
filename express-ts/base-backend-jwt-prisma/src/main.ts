@@ -5,8 +5,6 @@ import { disconnectDatabase, pingDatabase } from "./db/prisma";
 import { stopRateLimitSweep } from "./middleware/rateLimit";
 import logger from "./utils/logger";
 
-const app = createApp();
-
 let server: Server | undefined;
 let shuttingDown = false;
 
@@ -75,12 +73,15 @@ const shutdown = (signal: string, code = 0): void => {
 };
 
 /**
- * Prisma opens the pool on the first query, not at import. Asking for the
- * connection here turns a wrong DATABASE_URL, an unreachable host or a database
- * that has not been migrated into a process that never comes up, rather than a
- * healthy-looking service that 500s on the first request to touch a table.
+ * The pool opens a connection on the first query, not at import. Asking for one
+ * here turns a wrong DATABASE_URL or an unreachable host into a process that
+ * never comes up, rather than a healthy-looking service that 500s on the first
+ * request.
  */
 const start = async (): Promise<void> => {
+	// In here rather than at import, so that a throw is logged and exits 1.
+	const app = createApp();
+
 	await pingDatabase();
 	logger.info("Database connected");
 

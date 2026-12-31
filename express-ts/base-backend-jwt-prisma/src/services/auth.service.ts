@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isUniqueViolation, prisma } from "../db/prisma";
-import type { Prisma, User } from "../generated/prisma/client";
+import { isUniqueViolation, prisma, type DbClient, type User } from "../db/prisma";
 import { httpError } from "../middleware/errorHandler";
 import logger from "../utils/logger";
 import { toAccount, type Account } from "../models/user.model";
@@ -31,19 +30,17 @@ const refreshExpiry = (): Date => new Date(Date.now() + REFRESH_TTL_SECONDS * 10
  * transaction; login has nothing else to write and passes `prisma` itself.
  */
 const openSession = async (
-	client: Prisma.TransactionClient,
+	client: DbClient,
 	user: User
 ): Promise<SessionTokens> => {
 	const familyId = randomUUID();
 	const refresh = generateRefreshToken();
 
-	await client.refreshToken.create({
-		data: {
-			userId: user.id,
-			familyId,
-			tokenHash: refresh.hash,
-			expiresAt: refreshExpiry(),
-		},
+	await client.orm.public.RefreshToken.create({
+		userId: user.id,
+		familyId,
+		tokenHash: refresh.hash,
+		expiresAt: refreshExpiry(),
 	});
 
 	return {
@@ -64,9 +61,11 @@ export const registerAccount = async (params: {
 	// One transaction: an account with no session would answer this request
 	// with a 500 and exist anyway, and the next attempt would say EMAIL_TAKEN.
 	try {
-		created = await prisma.$transaction(async (tx) => {
-			const user = await tx.user.create({
-				data: { email: params.email, name: params.name, passwordHash },
+		created = await prisma.transaction(async (tx) => {
+			const user = await tx.orm.public.User.create({
+				email: params.email,
+				name: params.name,
+				passwordHash,
 			});
 
 			return { user, tokens: await openSession(tx, user) };
@@ -89,7 +88,7 @@ export const loginAccount = async (params: {
 	email: string;
 	password: string;
 }): Promise<{ user: Account; tokens: SessionTokens }> => {
-	const user = await prisma.user.findUnique({ where: { email: params.email } });
+	const user = await prisma.orm.public.User.first({ email: params.email });
 
 	// One message for "no such user" and "wrong password": a different answer
 	// for each would let anyone test which emails have accounts, and so would
@@ -115,9 +114,8 @@ export const loginAccount = async (params: {
  *  transaction that then rejects the request: a throw would roll it back and
  *  a replayed token would leave the family alive. */
 const revokeFamily = async (familyId: string): Promise<void> => {
-	await prisma.refreshToken.updateMany({
-		where: { familyId, revokedAt: null },
-		data: { revokedAt: new Date() },
+	await prisma.orm.public.RefreshToken.where({ familyId, revokedAt: null }).updateAndCount({
+		revokedAt: new Date(),
 	});
 };
 
@@ -134,8 +132,8 @@ const revokeFamily = async (familyId: string): Promise<void> => {
  * session in use stays open and an idle one ends.
  */
 export const refreshSession = async (token: string): Promise<SessionTokens> => {
-	const stored = await prisma.refreshToken.findUnique({
-		where: { tokenHash: hashRefreshToken(token) },
+	const stored = await prisma.orm.public.RefreshToken.first({
+		tokenHash: hashRefreshToken(token),
 	});
 
 	if (!stored) {
@@ -155,12 +153,12 @@ export const refreshSession = async (token: string): Promise<SessionTokens> => {
 	// by a write, so two requests carrying the same token cannot both pass:
 	// Postgres serialises them and exactly one updates a row. Whichever loses
 	// is a reuse, whether it came from a thief or from a client that retried.
-	const claimed = await prisma.refreshToken.updateMany({
-		where: { id: stored.id, usedAt: null },
-		data: { usedAt: now },
-	});
+	const claimed = await prisma.orm.public.RefreshToken.where({
+		id: stored.id,
+		usedAt: null,
+	}).updateAndCount({ usedAt: now });
 
-	if (claimed.count === 0) {
+	if (claimed === 0) {
 		await revokeFamily(stored.familyId);
 
 		logger.warn("Refresh token reuse detected, family revoked", {
@@ -178,13 +176,11 @@ export const refreshSession = async (token: string): Promise<SessionTokens> => {
 	// alternative is a token that stays valid after being used.
 	const next = generateRefreshToken();
 
-	await prisma.refreshToken.create({
-		data: {
-			userId: stored.userId,
-			familyId: stored.familyId,
-			tokenHash: next.hash,
-			expiresAt: refreshExpiry(),
-		},
+	await prisma.orm.public.RefreshToken.create({
+		userId: stored.userId,
+		familyId: stored.familyId,
+		tokenHash: next.hash,
+		expiresAt: refreshExpiry(),
 	});
 
 	return {

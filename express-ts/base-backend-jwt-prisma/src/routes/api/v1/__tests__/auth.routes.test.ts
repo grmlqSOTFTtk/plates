@@ -5,7 +5,7 @@ import { resetDatabase } from "../../../../test/db";
 import { PASSWORD, asUser, cookiePairs, cookieValue, refreshAs, signUp, withCsrf } from "../../../../test/auth";
 
 /**
- * Runs against the real database, migrated by `prisma migrate deploy`: what
+ * Runs against the real database, migrated by `npm run db:migrate`: what
  * these prove is that the rows the auth service writes are the rows it reads
  * back, which no fake could.
  */

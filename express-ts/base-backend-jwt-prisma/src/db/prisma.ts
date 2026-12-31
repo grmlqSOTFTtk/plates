@@ -1,14 +1,17 @@
-import { PrismaPg } from "@prisma/adapter-pg";
+import postgres from "@prisma/orm-postgres/runtime";
+import { contractFromJson } from "@prisma/orm-postgres/static";
+import { Pool } from "pg";
 import { env } from "../config/env";
-import { Prisma, PrismaClient } from "../generated/prisma/client";
+import logger from "../utils/logger";
+import type { Contract, Models } from "./contract";
+import contractJson from "./contract.json";
 
 /**
- * Prisma 7 ships no query engine binary: the client talks to Postgres through a
- * driver adapter, so the pool below is node-postgres' own and its settings are
- * the ones that apply. Every one of them guards a distinct failure mode; the
- * comments say which.
+ * The pool is built here rather than by Prisma from a URL, because Prisma's own
+ * pool options stop at size and connection timeouts and have no statement
+ * timeout. Every setting guards a distinct failure mode; the comments say which.
  */
-const adapter = new PrismaPg({
+const pool = new Pool({
 	connectionString: env.DATABASE_URL,
 
 	// Ceiling on concurrent connections FROM THIS PROCESS. Four replicas at the
@@ -40,31 +43,42 @@ const adapter = new PrismaPg({
 	idle_in_transaction_session_timeout: env.DATABASE_STATEMENT_TIMEOUT_MS,
 });
 
+// node-postgres emits this when an idle connection dies, on a database restart
+// for one. Unheard, it is an uncaught exception and takes the process down; the
+// pool has already dropped the connection and opens another when asked.
+pool.on("error", (error) => {
+	logger.warn("Idle database connection lost", { error: error.message });
+});
+
 /**
  * One client for the process, and the only import of it outside src/db is from
  * src/services. Controllers and middleware go through a service; that rule is
  * what keeps a query from growing inside a request handler, and it is what
  * makes the services the one place to look when a query is wrong.
  *
- * Each PrismaClient owns a pool, so a second one built per request (or per
- * module that forgot this file exists) exhausts the database's connection
- * limit long before it exhausts anything else.
+ * `log` is where Prisma says that the database was not migrated to this
+ * contract. It is a warning, not an error, and the query still runs.
  */
-export const prisma = new PrismaClient({ adapter });
+export const prisma = postgres({
+	contract: contractFromJson<Contract>(contractJson),
+	pg: pool,
+	log: logger,
+});
+
+/** `prisma`, or the transaction a caller is already in. */
+export type DbClient = Pick<typeof prisma, "orm">;
+
+/** A users row as a query returns it. */
+export type User = Omit<Models.public_User, "refreshTokens">;
 
 /**
- * One round trip. main.ts calls this at boot so that a bad DATABASE_URL, an
- * unreachable host or a database nobody migrated is a process that fails to
- * start, rather than a healthy-looking service that 500s on the first request
- * to touch a table; the readiness probe calls it on every check.
- *
- * It is a query rather than `$connect()` because, with a driver adapter,
- * connecting is node-postgres' job and node-postgres opens a socket when a
- * query asks for one. `$connect()` returns happily against a host that is not
- * listening; `SELECT 1` does not.
+ * One round trip. main.ts calls this at boot so that a bad DATABASE_URL or an
+ * unreachable host is a process that fails to start, rather than a
+ * healthy-looking service that 500s on the first request; the readiness probe
+ * calls it on every check.
  */
 export const pingDatabase = async (): Promise<void> => {
-	await prisma.$queryRaw`SELECT 1`;
+	await pool.query("SELECT 1");
 };
 
 /**
@@ -75,23 +89,21 @@ export const pingDatabase = async (): Promise<void> => {
  * process waits out the shutdown timeout instead of exiting on its own.
  */
 export const disconnectDatabase = async (): Promise<void> => {
-	await prisma.$disconnect();
+	await pool.end();
 };
 
+/** Postgres: unique_violation. */
+const UNIQUE_VIOLATION = "23505";
+
 /**
- * The two driver failures a service turns into a status code. Everything else
- * Prisma raises stays a 500, which is the right answer for a connection
- * failure or a schema that does not match the database.
+ * The one driver failure a service turns into a status code. Everything else
+ * stays a 500, which is the right answer for a connection failure or a schema
+ * that does not match the database.
  *
- * Catching the unique violation beats checking first: "is this email taken?"
- * followed by an insert is two statements with a gap in the middle, and two
- * concurrent signups both pass the check. The index is the only thing that can
- * answer atomically, so let it answer, and translate what it throws.
+ * Catching it beats checking first: "is this email taken?" followed by an
+ * insert is two statements with a gap in the middle, and two concurrent signups
+ * both pass the check. The index is the only thing that can answer atomically,
+ * so let it answer, and translate what it throws.
  */
-const prismaCode = (error: unknown): string | undefined =>
-	error instanceof Prisma.PrismaClientKnownRequestError ? error.code : undefined;
-
-export const isUniqueViolation = (error: unknown): boolean => prismaCode(error) === "P2002";
-
-/** update/delete on a row that is not there. */
-export const isRecordNotFound = (error: unknown): boolean => prismaCode(error) === "P2025";
+export const isUniqueViolation = (error: unknown): boolean =>
+	error instanceof Error && "sqlState" in error && error.sqlState === UNIQUE_VIOLATION;

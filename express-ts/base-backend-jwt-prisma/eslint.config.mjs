@@ -11,9 +11,9 @@ export default tseslint.config(
 			"build/**",
 			"coverage/**",
 			"node_modules/**",
-			// Prisma's output. It carries its own eslint-disable header, but
-			// linting a generated file is wasted work either way.
-			"src/generated/**",
+			// Written by `prisma contract emit` and `prisma migration plan`.
+			"src/db/contract.d.ts",
+			"migrations/**",
 		],
 	},
 	js.configs.recommended,

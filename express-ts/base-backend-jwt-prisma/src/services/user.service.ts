@@ -1,4 +1,4 @@
-import { isRecordNotFound, isUniqueViolation, prisma } from "../db/prisma";
+import { isUniqueViolation, prisma, type User } from "../db/prisma";
 import { httpError, type HttpError } from "../middleware/errorHandler";
 import logger from "../utils/logger";
 import {
@@ -24,7 +24,7 @@ const accountGone = (userId: string): HttpError =>
 	});
 
 export const findAccount = async (userId: string): Promise<Account> => {
-	const user = await prisma.user.findUnique({ where: { id: userId } });
+	const user = await prisma.orm.public.User.first({ id: userId });
 
 	if (!user) throw accountGone(userId);
 
@@ -34,31 +34,34 @@ export const findAccount = async (userId: string): Promise<Account> => {
 /**
  * The patch is the parsed body of a strict schema, so its keys are the
  * endpoint's allowlist rather than whatever the caller sent. No read before
- * the write: a missing row is P2025 from the driver, and there is no window
+ * the write: a missing row updates nothing and comes back null, and there is no window
  * between a lookup and an update for another request to close the account in.
  */
 export const updateAccount = async (
 	userId: string,
 	patch: UpdateAccountInput
 ): Promise<Account> => {
-	try {
-		const user = await prisma.user.update({ where: { id: userId }, data: patch });
+	let user: User | null;
 
-		return toAccount(user);
+	try {
+		user = await prisma.orm.public.User.where({ id: userId }).updateFirst(patch);
 	} catch (error) {
 		if (isUniqueViolation(error)) {
 			throw httpError(409, "That email address is already registered.", {
 				errorCode: "EMAIL_TAKEN",
 			});
 		}
-		if (isRecordNotFound(error)) throw accountGone(userId);
 		throw error;
 	}
+
+	if (!user) throw accountGone(userId);
+
+	return toAccount(user);
 };
 
 /**
  * Closes the account. Final: the row goes, and the refresh tokens go with it
- * by cascade (prisma/schema.prisma), so no session can be renewed. The access
+ * by cascade (db/contract.prisma), so no session can be renewed. The access
  * token in hand stays valid until it expires, which is the window
  * authenticate accepts by not reading the row.
  *
@@ -67,7 +70,7 @@ export const updateAccount = async (
  * for the password again.
  */
 export const deleteAccount = async (userId: string, password: string): Promise<void> => {
-	const user = await prisma.user.findUnique({ where: { id: userId } });
+	const user = await prisma.orm.public.User.first({ id: userId });
 
 	if (!user) throw accountGone(userId);
 
@@ -78,13 +81,13 @@ export const deleteAccount = async (userId: string, password: string): Promise<v
 		});
 	}
 
-	await prisma.user.delete({ where: { id: userId } });
+	await prisma.orm.public.User.where({ id: userId }).deleteAndCount();
 
 	logger.info("Account closed", { userId });
 };
 
 export const findPublicUser = async (id: string): Promise<PublicUser> => {
-	const user = await prisma.user.findUnique({ where: { id } });
+	const user = await prisma.orm.public.User.first({ id });
 
 	if (!user) {
 		throw httpError(404, "No such user.", { errorCode: "NOT_FOUND" });
@@ -99,14 +102,16 @@ export const findPublicUser = async (id: string): Promise<PublicUser> => {
  * the same table the page was cut from.
  */
 export const listPublicUsers = async (query: ListUsersQuery): Promise<PublicUserPage> => {
-	const [rows, total] = await prisma.$transaction([
-		prisma.user.findMany({
-			skip: query.offset,
-			take: query.limit,
-			orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-		}),
-		prisma.user.count(),
-	]);
+	return prisma.transaction(async (tx): Promise<PublicUserPage> => {
+		const users = tx.orm.public.User;
+		const rows = await users
+			.orderBy((user) => user.createdAt.asc())
+			.orderBy((user) => user.id.asc())
+			.offset(query.offset)
+			.limit(query.limit)
+			.all();
+		const { total } = await users.aggregate((aggregate) => ({ total: aggregate.count() }));
 
-	return { items: rows.map(toPublicUser), total, limit: query.limit, offset: query.offset };
+		return { items: rows.map(toPublicUser), total, limit: query.limit, offset: query.offset };
+	});
 };

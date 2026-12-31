@@ -22,33 +22,34 @@ permissions:
 
 jobs:
     # Lint, typecheck and build once, on the project's pinned Node version.
-    # `npm ci` runs `prisma generate` through postinstall, and generate never
-    # connects, so this job needs no database.
+    # The Prisma checks here read files only, so this job needs no database.
     quality:
         name: lint, typecheck & build
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
+            # The contract the app reads is committed; this fails if somebody edited
+            # contract.prisma and did not emit.
+            - name: Check the emitted contract is current
+              run: npm run db:emit && git diff --exit-code -- src/db
+            - run: npx prisma migration check
             - run: npm run lint
             - run: npm run typecheck
             - run: npm run build
 
-    # Every route suite runs against a real database, so the job has one. The
-    # migrations in prisma/migrations are SQL nothing else checks: applying
-    # them to an empty Postgres and diffing the result against schema.prisma is
-    # the only thing that proves they still describe the schema the code
-    # expects.
+    # Every route suite runs against a real database, so the job has one, built
+    # by applying the committed migrations to an empty Postgres.
     test:
         name: migrations & test
         runs-on: ubuntu-latest
         services:
             postgres:
-                image: postgres:17-alpine
+                image: postgres:19-alpine
                 env:
                     POSTGRES_USER: postgres
                     POSTGRES_PASSWORD: postgres
@@ -65,22 +66,28 @@ jobs:
             # suite cannot disagree about which one they mean.
             NODE_ENV: test
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
-            # deploy, not dev: CI applies the committed migrations and fails if
-            # they do not describe the schema the code expects.
-            - run: npm run db:deploy
-            # `--exit-code` returns 2 when the database the migrations built
-            # differs from schema.prisma, which is what a schema edit nobody
-            # generated a migration for looks like.
-            - name: Check the schema matches the migrations
-              run: >-
-                  npx prisma migrate diff
-                  --from-config-datasource
-                  --to-schema prisma/schema.prisma
-                  --exit-code
+            - run: npm run db:migrate
+            # Fails when the database the migrations built differs from the
+            # contract, which is what a contract edit nobody planned a migration
+            # for looks like.
+            - run: npm run db:verify
             - run: npm test
+            # The tests import src/ and never use the Dockerfile, so an image that
+            # cannot build or start passes them all. It pings the database before
+            # it listens, hence this job. Nothing is pushed.
+            - run: docker build --tag app .
+            - name: Start the image and ask for /health/ready
+              run: |
+                  docker run --detach --name app --network host \
+                      --env DATABASE_URL=postgresql://postgres:postgres@localhost:5432/jwt_prisma_backend_test \
+                      --env JWT_SECRET="$(openssl rand -base64 48)" \
+                      --env CSRF_SECRET="$(openssl rand -base64 48)" \
+                      app
+                  curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
+                      http://localhost:3000/api/v1/health/ready || { docker logs app; exit 1; }

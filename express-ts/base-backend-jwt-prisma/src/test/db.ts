@@ -1,7 +1,7 @@
 import { prisma } from "../db/prisma";
 
 /**
- * Empties everything the suite writes. TRUNCATE rather than deleteMany because
+ * Empties everything the suite writes. TRUNCATE rather than a delete because
  * the cascade does the work: users is the root of refresh_tokens, and listing
  * every child table here would go stale the first time one is added.
  *
@@ -10,5 +10,7 @@ import { prisma } from "../db/prisma";
  * the table.
  */
 export const resetDatabase = async (): Promise<void> => {
-	await prisma.$executeRawUnsafe("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
+	await prisma.execute(
+		prisma.raw.sql`TRUNCATE TABLE users RESTART IDENTITY CASCADE`.affectedCount().build()
+	);
 };

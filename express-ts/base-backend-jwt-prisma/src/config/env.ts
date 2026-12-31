@@ -91,7 +91,7 @@ const envSchema = z.object({
 	SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 
 	// prisma.config.ts reads the same variable for the CLI (migrations, studio),
-	// so the app and `npx prisma migrate dev` always talk to one database.
+	// so the app and `npm run db:migrate` always talk to one database.
 	DATABASE_URL: z
 		.string("DATABASE_URL is required, e.g. postgresql://user:password@localhost:5432/db")
 		.refine((val) => /^postgres(ql)?:\/\//.test(val), {

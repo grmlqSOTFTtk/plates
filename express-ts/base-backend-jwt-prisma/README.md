@@ -1,26 +1,27 @@
 # express-ts/base-backend-jwt-prisma
 
 [`base-backend-jwt`](../base-backend-jwt) with a real login: accounts in Postgres through
-[Prisma](https://www.prisma.io) 7, argon2id passwords, a short-lived JWT in an httpOnly
+[Prisma](https://www.prisma.io) 8, argon2id passwords, a short-lived JWT in an httpOnly
 cookie, opaque rotated refresh tokens with reuse detection, double-submit CSRF, a request
 id, rate limiting and a readiness probe.
 
 ## Run it
 
 ```bash
-npm install                  # also generates the Prisma client and installs the git hooks
-docker compose up -d db      # Postgres 17 on 5432, plus a jwt_prisma_backend_test database
-npm run db:migrate           # applies prisma/migrations, regenerates the client
+npm install                  # also installs the git hooks
+docker compose up -d db      # Postgres 19 on 5432, plus a jwt_prisma_backend_test database
+npm run db:migrate           # applies migrations/
 npm run dev                  # loads the committed .env.development
 ```
 
-Node 24 (`.nvmrc`). `.env.development` has throwaway values. For production,
+Node 26 (`.nvmrc`). `.env.development` has throwaway values. For production,
 `cp .env.production.example .env.production` and fill it in; `npm start` loads that file
-and `NODE_ENV=production npm run db:deploy` migrates against it. The server refuses to
-boot on a missing or short secret, and the error names every wrong variable at once.
+and `NODE_ENV=production npm run db:migrate -- --no-advance-ref` migrates against it. The
+server refuses to boot on a missing or short secret, and the error names every wrong
+variable at once.
 
 `npm test` needs Postgres too: the route suites run against the test database (migrate it
-with `NODE_ENV=test npm run db:deploy`), nothing in the request path is mocked, and tables
+with `NODE_ENV=test npm run db:migrate`), nothing in the request path is mocked, and tables
 are truncated between tests.
 
 ## Layout
@@ -31,7 +32,7 @@ controllers/    read the parsed request, call one service, write the response
 services/       the logic, and the only place `prisma` is imported
 models/         zod schemas for what a client may send; projections for what it may see
 middleware/     request id, validation, authentication, CSRF, rate limit, errors
-db/prisma.ts    the PrismaClient, pool settings, readiness ping, and the two driver errors
+db/             the contract (schema), the client, pool settings, readiness ping
 ```
 
 Only `src/services` calls Prisma. A controller or middleware that needs a row asks a
@@ -106,17 +107,30 @@ through `toAccount` or `toPublicUser` in `models/user.model.ts`, which keeps
 
 | File | Owns |
 | --- | --- |
-| `prisma/schema.prisma` | `users`, `refresh_tokens` and the cascade between them. |
-| `prisma.config.ts` | The connection. Prisma 7 reads no `.env` file itself; this loads `.env.<NODE_ENV>` with Node's loader, so the CLI and the app use the same database. |
-| `prisma/migrations/` | One folder of SQL per change, committed. CI applies them to an empty Postgres and diffs the result against the schema. |
-| `src/generated/prisma/` | The generated client. Gitignored; `npm install` and `npm run db:migrate` regenerate it. |
-| `src/db/prisma.ts` | The `PrismaClient`, the pool, `pingDatabase`, `disconnectDatabase`, and the two driver errors (`P2002`, `P2025`) a service may translate. |
+| `src/db/contract.prisma` | The schema: `users`, `refresh_tokens` and the cascade between them. |
+| `src/db/contract.json`, `contract.d.ts` | What the client and the planner read, written by `npm run db:emit`. Committed; CI fails if they are stale. |
+| `prisma.config.ts` | The CLI's connection. Prisma reads no `.env` file itself; this loads `.env.<NODE_ENV>` with Node's loader, so the CLI and the app use the same database. |
+| `migrations/` | One folder per change under `app/`, the contract each one ends at under `snapshots/`, all committed. CI applies them to an empty Postgres and verifies the result against the contract. |
+| `src/db/prisma.ts` | The client, the pool, `pingDatabase`, `disconnectDatabase`, and the unique violation a service may translate. |
 
-The pool is node-postgres' through `@prisma/adapter-pg`, and every setting is in
-`config/env.ts` with the failure it prevents. `DATABASE_POOL_MAX` is per process: replicas
-times that, plus someone in `psql`, has to stay under Postgres' `max_connections`.
+To change the schema, edit `contract.prisma`, then:
 
-`npm run db:deploy` applies committed migrations and creates nothing. Run it as a release
+```bash
+npm run db:emit
+npm run db:plan -- --name add_something   # writes migrations/app/<time>_add_something
+npm run db:migrate
+```
+
+`db:plan` starts from the contract your development database is at, which
+`migrations/app/refs/db.json` records and `db:migrate` moves. Pass `--no-advance-ref` when
+you migrate any other database.
+
+The pool is node-postgres', built in `src/db/prisma.ts` and handed to Prisma, whose own
+pool options have no statement timeout. Every setting is in `config/env.ts` with the
+failure it prevents. `DATABASE_POOL_MAX` is per process: replicas times that, plus someone
+in `psql`, has to stay under Postgres' `max_connections`.
+
+`npm run db:migrate` applies committed migrations and creates nothing. Run it as a release
 step before the new version serves. Neither the app nor the Dockerfile migrates on boot,
 so two replicas never race to migrate.
 
@@ -149,10 +163,9 @@ stale.
 - The suite truncates `users`. `.env.test` points at `jwt_prisma_backend_test`, which
   `docker compose` creates from `scripts/create-test-database.sql` on a fresh volume
   only. Point `DATABASE_URL` at a database you care about and `npm test` empties it.
-- `npm install` on npm 12 asks about install scripts. `package.json` carries an
-  `allowScripts` block naming the six packages that need them (argon2's prebuilt binary,
-  Prisma's engines, esbuild, lefthook). Bump one of those versions and re-approve it, or
-  the install warns and the binary is missing at runtime.
+- `npm install` on npm 12 asks about install scripts. `package.json` lists every package
+  that has one under `allowScripts`, all `false`, because none is needed.
+- The Prisma CLI sends anonymous usage data. `PRISMA_DISABLE_TELEMETRY=1` turns it off.
 - The logger writes rotating files to `LOG_DIR`. In the image that is `/app/logs`, an
   ephemeral layer nobody collects. Drop the file transports in `utils/logger.ts` when you
   containerise, and the `mkdir` in the Dockerfile with them.

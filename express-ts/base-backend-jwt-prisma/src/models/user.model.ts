@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { User } from "../generated/prisma/client";
+import type { User } from "../db/prisma";
 import { email, name } from "./auth.model";
 
 /**

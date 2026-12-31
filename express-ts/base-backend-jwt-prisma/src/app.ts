@@ -62,7 +62,8 @@ export const createApp = (beforeRoutes: RequestHandler[] = []): Express => {
 		app.get("/docs.json", (_req, res) => res.json(document));
 	}
 
-	app.use(beforeRoutes);
+	// One at a time: app.use throws when given an empty array.
+	for (const handler of beforeRoutes) app.use(handler);
 	app.use(routes);
 
 	app.use(notFoundHandler);
