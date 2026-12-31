@@ -1,5 +1,6 @@
 import { verifyAccessToken } from "../auth/jwt";
 import type { Actor } from "../auth/policy";
+import { AppError } from "../lib/errors";
 import { ACCESS_COOKIE, readCookies } from "./cookies";
 
 /**
@@ -27,7 +28,9 @@ export async function resolveActor(req: Request): Promise<Actor | null> {
 		const payload = await verifyAccessToken(token);
 
 		return { id: payload.sub, email: payload.email, role: payload.role };
-	} catch {
+	} catch (error) {
+		if (!(error instanceof AppError)) throw error;
+
 		return null;
 	}
 }

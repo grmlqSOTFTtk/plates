@@ -83,7 +83,7 @@ const CSRF_PAIR = { csrfCookie: [], csrfHeader: [] };
  * one alternative AND-ed. `{}` is the anonymous alternative.
  *
  * The cookie alternative of a non-GET route always carries the CSRF pair: that is the
- * csrfGuard in trpc/trpc.ts and its twin in rest/base.ts. A bearer header never needs it.
+ * csrfGuard in trpc/trpc.ts and its twin in rest/context.ts. A bearer header never needs it.
  */
 function securityFor(access: Access, method: HttpMethod): SecurityRequirement[] | undefined {
 	const cookie =

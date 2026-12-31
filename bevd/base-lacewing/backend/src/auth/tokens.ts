@@ -39,28 +39,17 @@ export function refreshTokenExpiresAt(now = Date.now()): Date {
  * reading configuration belongs here rather than in the transport.
  */
 export function accessTokenTtlSeconds(): number {
-	const match = /^(\d+)\s*(ms|s|m|h|d|w)?$/.exec(env.JWT_ACCESS_EXPIRY.trim());
+	// The units lacewing's own duration parser takes, and no others.
+	const match = /^(\d{1,9})([smhd])$/.exec(env.JWT_ACCESS_EXPIRY.trim());
 
-	if (!match?.[1]) {
+	if (!match) {
 		throw new Error(
-			`Unsupported JWT_ACCESS_EXPIRY "${env.JWT_ACCESS_EXPIRY}" - use seconds, or a value like 15m or 1h`,
+			`Unsupported JWT_ACCESS_EXPIRY "${env.JWT_ACCESS_EXPIRY}" - use a value like 30s, 15m or 1h`,
 		);
 	}
 
-	const amount = Number(match[1]);
+	const [, amount, unit] = match;
+	const seconds = { s: 1, m: 60, h: 3600, d: 86400 }[unit as "s" | "m" | "h" | "d"];
 
-	switch (match[2]) {
-		case "ms":
-			return Math.floor(amount / 1000);
-		case "m":
-			return amount * 60;
-		case "h":
-			return amount * 3600;
-		case "d":
-			return amount * 86400;
-		case "w":
-			return amount * 604800;
-		default:
-			return amount;
-	}
+	return Number(amount) * seconds;
 }

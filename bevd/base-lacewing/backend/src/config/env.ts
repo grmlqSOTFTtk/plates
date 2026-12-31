@@ -30,7 +30,7 @@ const Env = type({
 
 	// 32 characters is only the first gate. lacewing entropy-checks the secret
 	// when it imports the key: a human-chosen passphrase - even a long one -
-	// throws EntropyCheckFailed and the app refuses to boot. Generate one with
+	// throws ENTROPY_CHECK_FAILED and the app refuses to boot. Generate one with
 	//   openssl rand -base64 48
 	JWT_SECRET: "string >= 32",
 	// Anything lacewing's duration parser accepts: "15m", "1h". Capped at 1h -

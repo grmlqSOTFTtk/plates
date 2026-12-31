@@ -1,6 +1,7 @@
 import type { Metadata } from "@grpc/grpc-js";
 import { verifyAccessToken } from "../auth/jwt";
 import type { Actor } from "../auth/policy";
+import { AppError } from "../lib/errors";
 
 /**
  * The gRPC counterpart of the cookie read in trpc/context.ts.
@@ -28,7 +29,9 @@ export async function actorFromMetadata(metadata: Metadata): Promise<Actor | nul
 		const payload = await verifyAccessToken(token);
 
 		return { id: payload.sub, email: payload.email, role: payload.role };
-	} catch {
+	} catch (error) {
+		if (!(error instanceof AppError)) throw error;
+
 		return null;
 	}
 }

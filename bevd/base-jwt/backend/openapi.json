@@ -59,7 +59,7 @@
 								"properties": {
 									"email": {
 										"type": "string",
-										"pattern": "^[\\w%'+-]+(?:\\.[\\w%'+-]+)*@[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?(?:\\.[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?)*\\.[A-Za-z]{2,}$",
+										"pattern": "^[\\w%'+-]+(?:\\.[\\w%'+-]+)*@[\\dA-Za-z]+(?:(?:\\.|-+)[\\dA-Za-z]+)*\\.[A-Za-z]{2,}$",
 										"format": "email"
 									},
 									"password": {
@@ -458,7 +458,7 @@
 					},
 					"email": {
 						"type": "string",
-						"pattern": "^[\\w%'+-]+(?:\\.[\\w%'+-]+)*@[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?(?:\\.[\\dA-Za-z](?:[\\dA-Za-z-]*[\\dA-Za-z])?)*\\.[A-Za-z]{2,}$",
+						"pattern": "^[\\w%'+-]+(?:\\.[\\w%'+-]+)*@[\\dA-Za-z]+(?:(?:\\.|-+)[\\dA-Za-z]+)*\\.[A-Za-z]{2,}$",
 						"format": "email"
 					},
 					"id": {

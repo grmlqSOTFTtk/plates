@@ -125,6 +125,19 @@ describe("rest api", () => {
 		expect(response.status).toBe(403);
 	});
 
+	it("treats a refused token as signed out, and does not say why", async () => {
+		const headers = { cookie: `${ACCESS_COOKIE}=garbage` };
+
+		const open = await rest.call("GET", "/api/v1/posts", { headers });
+		const protectedRoute = await rest.call("GET", "/api/v1/auth/me", { headers });
+
+		expect(open.status).toBe(200);
+		expect(protectedRoute.status).toBe(401);
+		expect(await protectedRoute.json()).toMatchObject({
+			error: { code: "UNAUTHORIZED", message: "You must be signed in" },
+		});
+	});
+
 	it("exempts a bearer caller from CSRF", async () => {
 		const user = await seedUser(db);
 

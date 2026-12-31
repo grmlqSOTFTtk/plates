@@ -5,7 +5,6 @@ import { clearedCookies, REFRESH_COOKIE, readCookies, sessionCookies } from "../
 import { LoginInput } from "../models/auth";
 import { login, logout, me, refresh, type Session } from "../services/auth.service";
 import { jsonOnly, restContext, signedIn } from "./context";
-import { restErrors } from "./errors";
 
 /**
  * The REST twin of trpc/routers/auth.ts, for the calls a client needs to hold a session:
@@ -23,7 +22,6 @@ function commitSession(headers: Record<string, unknown>, session: Session): Publ
 export function authRoutes(deps: AppDeps) {
 	return (
 		new Elysia({ prefix: "/api/v1" })
-			.use(restErrors(deps.log))
 			.use(restContext(deps))
 			.post(
 				"/auth/login",

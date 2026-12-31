@@ -29,7 +29,7 @@ export interface ContextDeps {
 
 export function createContextFactory({ db, requestId, log }: ContextDeps) {
 	return async ({ req, resHeaders }: FetchCreateContextFnOptions): Promise<Context> => {
-		const auth = await resolveRequestAuth(req);
+		const auth = await resolveRequestAuth(req, log);
 
 		return {
 			db,

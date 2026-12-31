@@ -7,6 +7,7 @@ import type { Database } from "./db";
 import { type Logger, requestIdFrom } from "./lib/logger";
 import { buildOpenApiDocument } from "./openapi";
 import { authRoutes } from "./rest/auth";
+import { httpErrors } from "./rest/errors";
 import { postRoutes } from "./rest/post";
 import { requestContext } from "./rest/request";
 import { createContextFactory } from "./trpc/context";
@@ -46,9 +47,7 @@ export function createApp({ db, log: root }: AppDeps) {
 			// it, and one access line. /trpc is skipped here - it logs itself, per procedure,
 			// which is strictly more useful. See the note on `.mount` below.
 			.use(requestContext)
-			.onAfterHandle(({ set, requestId }) => {
-				set.headers["x-request-id"] = requestId;
-			})
+			.use(httpErrors(root))
 			.onAfterResponse(({ request, set, requestId, startedAt, path }) => {
 				if (path.startsWith("/trpc")) return;
 
@@ -64,13 +63,6 @@ export function createApp({ db, log: root }: AppDeps) {
 					"http",
 				);
 			})
-			.onError(({ code, error, path, requestId }) => {
-				// The REST routes map and log their own errors; see rest/errors.ts.
-				if (path.startsWith("/api/v1")) return;
-
-				root.error({ requestId, code, path, err: error }, "unhandled request error");
-			})
-
 			// A plain Elysia REST route. Elysia and tRPC share the same server - use REST for
 			// what the browser or a load balancer hits directly.
 			.get("/health", () => ({ status: "ok", uptime: process.uptime() }))

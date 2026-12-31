@@ -1,58 +1,69 @@
-import { Elysia, ValidationError } from "elysia";
+import { Elysia, NotFoundError, ParseError, ValidationError } from "elysia";
 import { requestContext } from "../http/request";
-import { AppError, HTTP_STATUS } from "../lib/errors";
-import { type Logger, requestIdFrom } from "../lib/logger";
+import { AppError, type ErrorCode, HTTP_STATUS } from "../lib/errors";
+import type { Logger } from "../lib/logger";
 import type { ErrorBody } from "../openapi/schemas";
 
 /**
- * One error body for every REST failure, `{ error: { code, message, requestId } }`. An
- * AppError keeps its message and gets its status; a failed validation is a 400, as under
- * tRPC (Elysia's own default is 422); anything else is a bug, logged with its stack, and
- * the caller gets a fixed string and the request id to quote - as trpc/trpc.ts does.
+ * One body for every error Elysia answers, `{ error: { code, message, requestId } }`: the
+ * twin of tRPC's `observe` middleware and gRPC's `toServiceError`. What the caller got wrong
+ * keeps its message; anything else is a bug, logged with its stack and answered with a fixed
+ * string and the request id to quote.
  *
- * Not named: it takes a logger, and Elysia dedupes named plugins, so a second app with a
- * different logger (a test) would silently get the first one's. Scoped, so it covers the
- * routes of the instance that uses it and leaves /health and the tRPC mount alone.
+ * The app uses it before any route, since an Elysia hook reaches only what is registered
+ * after it. The tRPC mount answers its own errors. Unnamed, because it holds a logger and
+ * Elysia dedupes named plugins: a second app would log to the first one's.
  */
-export function restErrors(root: Logger) {
+export function httpErrors(root: Logger) {
 	return new Elysia()
 		.use(requestContext)
-		.onError({ as: "scoped" }, (context): typeof ErrorBody.infer => {
-			const { code, error, set, path, request } = context;
-			// Undefined when the body could not even be parsed: that fails before any
-			// derive has run.
-			const requestId =
-				context.requestId ?? requestIdFrom(request.headers.get("x-request-id"));
+		.onError({ as: "scoped" }, ({ error, set, path, requestId }): typeof ErrorBody.infer => {
 			const log = root.child({ requestId, transport: "rest" });
+			const rejection = rejectionOf(error);
 
-			set.headers["x-request-id"] = requestId;
+			if (rejection) {
+				log.info({ path, code: rejection.code }, "rest rejected");
+				set.status = HTTP_STATUS[rejection.code];
 
-			if (error instanceof AppError) {
-				log.info({ path, code: error.code }, "rest rejected");
-				set.status = HTTP_STATUS[error.code];
-
-				return { error: { code: error.code, message: error.message, requestId } };
-			}
-
-			if (error instanceof ValidationError || code === "PARSE") {
-				log.info({ path, code }, "rest rejected");
-				set.status = 400;
-
-				// arktype's own messages, one per line: the same lines parseInput puts in the
-				// AppError when tRPC or gRPC hands a service a bad input.
-				const message =
-					error instanceof ValidationError
-						? error.all.map(issueLine).join("\n")
-						: "Malformed request body";
-
-				return { error: { code: "BAD_REQUEST", message, requestId } };
+				return { error: { ...rejection, requestId } };
 			}
 
 			log.error({ path, err: error }, "rest failed");
-			set.status = 500;
+			set.status = HTTP_STATUS.INTERNAL;
 
-			return { error: { code: "INTERNAL", message: "Internal server error", requestId } };
+			return {
+				error: { code: "INTERNAL", message: "Internal server error", requestId },
+			};
 		});
+}
+
+/**
+ * What the caller may be told about an error, or undefined when that is nothing.
+ *
+ * Narrow on the class, never on Elysia's `code`: Elysia takes `code` from the error's own
+ * property when it has one, so an AppError and an unmatched route are both "NOT_FOUND", and
+ * a database driver's error arrives under whatever code the driver chose.
+ */
+function rejectionOf(error: unknown): { code: ErrorCode; message: string } | undefined {
+	// An AppError coded INTERNAL is flattened, as tRPC's errorFormatter flattens it.
+	if (error instanceof AppError && error.code !== "INTERNAL") {
+		return { code: error.code, message: error.message };
+	}
+
+	// 400, as under tRPC; Elysia's own default is 422.
+	if (error instanceof ValidationError) {
+		return { code: "BAD_REQUEST", message: error.all.map(issueLine).join("\n") };
+	}
+
+	if (error instanceof ParseError) {
+		return { code: "BAD_REQUEST", message: "Malformed request body" };
+	}
+
+	if (error instanceof NotFoundError) {
+		return { code: "NOT_FOUND", message: "Route not found" };
+	}
+
+	return undefined;
 }
 
 /**

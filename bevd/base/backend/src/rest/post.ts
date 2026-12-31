@@ -8,7 +8,6 @@ import {
 	listPosts,
 	PostIdInput,
 } from "../services/post.service";
-import { restErrors } from "./errors";
 import { requestContext } from "./request";
 
 /**
@@ -23,7 +22,6 @@ import { requestContext } from "./request";
 export function postRoutes({ db, log }: AppDeps) {
 	return new Elysia({ prefix: "/api/v1" })
 		.use(requestContext)
-		.use(restErrors(log))
 		.resolve(({ requestId }) => ({
 			ctx: { db, log: log.child({ requestId, transport: "rest" }) },
 		}))

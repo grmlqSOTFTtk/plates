@@ -1,5 +1,8 @@
 import { afterEach } from "vitest";
 import { violations } from "../openapi/responseCheck";
+import { closeTestDatabases } from "./db";
+
+afterEach(closeTestDatabases);
 
 // A response that disagrees with openapi.json fails the test that provoked it, naming the
 // route and the field, rather than surfacing later as a broken generated client.

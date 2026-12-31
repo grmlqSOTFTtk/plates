@@ -1,11 +1,12 @@
-FROM oven/bun:1.3-alpine AS deps
+FROM oven/bun:1.5-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
 # --production drops devDependencies: vitest, drizzle-kit, the frontend's build chain.
-# None of it runs in this image.
-RUN bun install --frozen-lockfile --production
+# None of it runs in this image. --ignore-scripts because `prepare` calls lefthook, which
+# is one of them.
+RUN bun install --frozen-lockfile --production --ignore-scripts
 
 # There is no bundling step, on purpose. Bun runs TypeScript directly, so the container
 # executes the same src/ the tests execute.
@@ -16,13 +17,14 @@ RUN bun install --frozen-lockfile --production
 # directory in node_modules. The binary is emitted into dist/, nothing can load it from
 # there, and the build still exits 0 - a green CI shipping an image that dies on the first
 # line. The sibling base-jwt template hit exactly this with argon2.
-FROM oven/bun:1.3-alpine AS runtime
+FROM oven/bun:1.5-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Workspace dependencies hoist to /app/node_modules. Module resolution walks up from
-# backend/ and finds them there, so backend/ needs no node_modules of its own.
+# Bun gives each workspace its own node_modules, whose entries link into the store in the
+# root one, so the backend needs both.
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/backend/node_modules ./backend/node_modules
 COPY package.json bun.lock ./
 # .dockerignore is what keeps node_modules, dist/ and a local .env out of this layer.
 COPY backend ./backend

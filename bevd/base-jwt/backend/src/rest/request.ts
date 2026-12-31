@@ -2,20 +2,19 @@ import { Elysia } from "elysia";
 import { requestIdFrom } from "../lib/logger";
 
 /**
- * A request id per call and the time it started, for every Elysia route.
+ * A request id per call, echoed back so a client can quote it, and when the call started.
  *
- * Named, so Elysia registers it once however many instances `.use` it: the app uses it for
- * the access log, and the REST routes use it again purely to get `requestId` into their
- * types. Without the name the derive would run twice, and a call with no inbound
- * x-request-id would log under one random id and answer with another.
+ * Set in onRequest rather than a derive: a derive never runs for an unmatched route or a
+ * body that does not parse, and those responses and log lines need the id too. `decorate`
+ * is what gives the two fields their types; the values are written per request.
  *
- * It can be named because it takes no per-instance deps. The plugins below that do (a
- * logger, a database) are left unnamed, or Elysia would hand every app the first one.
+ * Named, so Elysia runs it once however many plugins `.use` it. Twice, and a call with no
+ * inbound x-request-id would log under one random id and answer with another.
  */
-export const requestContext = new Elysia({ name: "request-context" }).derive(
-	{ as: "global" },
-	({ request }) => ({
-		requestId: requestIdFrom(request.headers.get("x-request-id")),
-		startedAt: performance.now(),
-	}),
-);
+export const requestContext = new Elysia({ name: "request-context" })
+	.decorate({ requestId: "", startedAt: 0 })
+	.onRequest((context) => {
+		context.requestId = requestIdFrom(context.request.headers.get("x-request-id"));
+		context.startedAt = performance.now();
+		context.set.headers["x-request-id"] = context.requestId;
+	});

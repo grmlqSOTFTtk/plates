@@ -17,9 +17,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: latest
 
@@ -40,36 +40,17 @@ jobs:
       - name: Build
         run: bun run build
 
-      # Everything above this line passes on a server that cannot start: the tests import
-      # src/ directly and never boot the process. So boot it, exactly as the container
-      # does - `bun run start` from backend/ - and make it answer.
+      # Everything above this line passes on an image that cannot build or start: the tests
+      # import src/ directly and never use the Dockerfile. Nothing is pushed.
       #
       # No database is needed: pg connects lazily, so /health responds without one.
-      - name: Smoke test - the server actually boots
-        working-directory: backend
-        env:
-          NODE_ENV: production
-          PORT: "3000"
-          GRPC_PORT: "50051"
-          LOG_LEVEL: info
-          SERVICE_NAME: ci-smoke
-          DATABASE_URL: postgres://unused:unused@localhost:5432/unused
-          CORS_ORIGIN: http://localhost:5173
+      - name: Build the image
+        run: docker build --tag app --file backend/Dockerfile .
+
+      - name: Start the image and ask for /health
         run: |
-          bun run start &
-          server=$!
-          trap 'kill $server 2>/dev/null' EXIT
-
-          for _ in $(seq 1 30); do
-            if curl -fsS http://localhost:3000/health; then
-              echo
-              echo "server booted and served /health"
-              exit 0
-            fi
-            # Still starting, or already dead - if it is dead, stop waiting on a corpse.
-            kill -0 $server 2>/dev/null || { echo "server exited during startup"; exit 1; }
-            sleep 1
-          done
-
-          echo "server never answered /health"
-          exit 1
+          docker run --detach --name app --publish 3000:3000 \
+            --env DATABASE_URL=postgres://unused:unused@localhost:5432/unused \
+            app
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
+            http://localhost:3000/health || { docker logs app; exit 1; }

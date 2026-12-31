@@ -1,7 +1,8 @@
 import type { Metadata } from "@grpc/grpc-js";
 import { parseBearer } from "lacewing";
-import { verifyAccessToken } from "../auth/jwt";
+import { identify } from "../auth/jwt";
 import type { Actor } from "../auth/policy";
+import type { Logger } from "../lib/logger";
 
 /**
  * The gRPC counterpart of the cookie read in http/auth.ts.
@@ -21,16 +22,8 @@ import type { Actor } from "../auth/policy";
  * decides whether that is good enough (reads: yes; writes: no). Same rules as tRPC,
  * because it is the same service.
  */
-export async function actorFromMetadata(metadata: Metadata): Promise<Actor | null> {
+export function actorFromMetadata(metadata: Metadata, log: Logger): Promise<Actor | null> {
 	const header = metadata.get("authorization")[0];
 
-	if (typeof header !== "string") return null;
-
-	try {
-		const payload = await verifyAccessToken(parseBearer(header));
-
-		return { id: payload.sub, email: payload.email, role: payload.role };
-	} catch {
-		return null;
-	}
+	return identify(log, () => (typeof header === "string" ? parseBearer(header) : undefined));
 }

@@ -1,5 +1,8 @@
 import { afterEach } from "vitest";
 import { violations } from "../openapi/responseCheck";
+import { closeTestDatabases } from "./db";
+
+afterEach(closeTestDatabases);
 
 // A response that disagrees with the OpenAPI description fails the test that received
 // it, whatever that test was asserting.

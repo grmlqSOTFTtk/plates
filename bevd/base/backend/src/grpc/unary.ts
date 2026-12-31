@@ -29,7 +29,7 @@ function serviceError(code: grpc.status, message: string): grpc.ServiceError {
  * error" rather than a Postgres error string.
  */
 function toServiceError(error: unknown, log: Logger, durationMs: number): grpc.ServiceError {
-	if (error instanceof AppError) {
+	if (error instanceof AppError && error.code !== "INTERNAL") {
 		log.info({ durationMs, code: error.code }, "grpc rejected");
 
 		return serviceError(GRPC_CODE[error.code], error.message);

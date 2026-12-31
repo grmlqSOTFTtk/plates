@@ -1,10 +1,11 @@
 import { unsafeDecode } from "lacewing";
 import { beforeEach, describe, expect, it } from "vitest";
-import { verifyAccessToken } from "../../../auth/jwt";
+import { identify } from "../../../auth/jwt";
 import type { Database } from "../../../db";
 import { ACCESS_COOKIE, CSRF_COOKIE, REFRESH_COOKIE } from "../../../http/cookies";
 import { callerWithHeaders } from "../../../test/context";
 import { createTestDatabase } from "../../../test/db";
+import { recordingLogger } from "../../../test/log";
 
 function cookiesFrom(headers: Headers): Record<string, string> {
 	return Object.fromEntries(
@@ -59,9 +60,9 @@ describe("auth", () => {
 		const user = await trpc.auth.register(ALICE);
 
 		const token = cookiesFrom(resHeaders)[ACCESS_COOKIE];
-		const payload = await verifyAccessToken(token ?? "");
+		const actor = await identify(recordingLogger().log, () => token);
 
-		expect(payload).toMatchObject({ sub: user.id, email: "alice@example.com", role: "user" });
+		expect(actor).toEqual({ id: user.id, email: "alice@example.com", role: "user" });
 	});
 
 	it("mints RFC 9068 access tokens: typ at+jwt, pinned iss/aud, unique jti", async () => {

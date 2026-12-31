@@ -18,8 +18,8 @@ bun run dev
 ```
 
 lacewing entropy-checks `JWT_SECRET`: a human-chosen passphrase, however long, throws
-`EntropyCheckFailed` and the app does not start. The key is imported on the first sign or
-verify, not at import time, so the failure shows up there.
+`ENTROPY_CHECK_FAILED` and the app does not start. `index.ts` signs and verifies one token
+before it listens, which also catches a `JWT_ACCESS_EXPIRY` over the 1h cap.
 
 ## What lacewing does here
 
@@ -32,6 +32,11 @@ verify, not at import time, so the failure shows up there.
 - `trpc/context.ts`, `grpc/metadata.ts`: `parseBearer`, strict RFC 6750. Exactly one
   `Bearer <token>`, exact-case scheme, no query-string tokens. `bearer` or two tokens in
   one header resolve to anonymous.
+- `rest/context.ts`: the same auth as an Elysia plugin. It gives each route `ctx` and the
+  CSRF check; `signedIn: true` on a route requires a session.
+- `auth/jwt.ts` again, for errors: a refused token makes the caller anonymous, and
+  lacewing's code (`JWT_EXPIRED`, `JWT_INVALID`, ...) goes to the log as `token.rejected`,
+  never to the client. Any other error is ours: a logged 500, not a sign-out.
 - `trpc/routers/__tests__/auth.test.ts`: `unsafeDecode` returns an `UntrustedJwt`, which
   the type system refuses wherever a `VerifiedJwt` is required.
 

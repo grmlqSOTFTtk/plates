@@ -26,7 +26,7 @@ bun install
 ```
 
 Swap `base` for `base-jwt` or `base-lacewing` if you want auth, then follow that
-template's README. Requires Bun 1.3 or later.
+template's README. Requires Bun 1.5 or later.
 
 ## Layout
 

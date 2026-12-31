@@ -8,12 +8,7 @@ import { type Type, type } from "arktype";
  * That is what lets a single service back both APIs without leaking either.
  */
 export type ErrorCode =
-	| "BAD_REQUEST"
-	| "UNAUTHORIZED"
-	| "FORBIDDEN"
-	| "NOT_FOUND"
-	| "CONFLICT"
-	| "INTERNAL";
+	"BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "INTERNAL";
 
 export class AppError extends Error {
 	readonly code: ErrorCode;

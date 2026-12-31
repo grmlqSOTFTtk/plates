@@ -30,7 +30,7 @@ function serviceError(code: grpc.status, message: string): grpc.ServiceError {
  * error" rather than a Postgres error string.
  */
 function toServiceError(error: unknown, log: Logger, durationMs: number): grpc.ServiceError {
-	if (error instanceof AppError) {
+	if (error instanceof AppError && error.code !== "INTERNAL") {
 		log.info({ durationMs, code: error.code }, "grpc rejected");
 
 		return serviceError(GRPC_CODE[error.code], error.message);
@@ -73,7 +73,7 @@ export function unary<Request, Reply>(
 
 		let log = root.child({ requestId, transport: "grpc", method });
 
-		actorFromMetadata(call.metadata)
+		actorFromMetadata(call.metadata, log)
 			.then((actor) => {
 				// Same as tRPC: the id, never the email. Logs get shipped and kept.
 				if (actor) log = log.child({ userId: actor.id, role: actor.role });

@@ -12,12 +12,7 @@ import { type Type, type } from "arktype";
  * caller as a bare "internal error" carrying nothing but a request id.
  */
 export type ErrorCode =
-	| "BAD_REQUEST"
-	| "UNAUTHORIZED"
-	| "FORBIDDEN"
-	| "NOT_FOUND"
-	| "CONFLICT"
-	| "INTERNAL";
+	"BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "INTERNAL";
 
 /**
  * The HTTP status the REST twins answer each code with: the same ones tRPC uses for the

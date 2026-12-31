@@ -1,6 +1,7 @@
 import { parseBearer, readTokenCookie } from "lacewing";
-import { verifyAccessToken } from "../auth/jwt";
+import { identify } from "../auth/jwt";
 import type { Actor } from "../auth/policy";
+import type { Logger } from "../lib/logger";
 import { ACCESS_COOKIE, CSRF_COOKIE, REFRESH_COOKIE } from "./cookies";
 
 /**
@@ -15,7 +16,7 @@ export type ActorSource = "cookie" | "bearer" | "direct";
 
 /**
  * Everything lacewing auth reads off an HTTP request. tRPC (trpc/context.ts) and the REST
- * routes (rest/base.ts) both start from this, so the two doors cannot disagree about who
+ * routes (rest/context.ts) both start from this, so the two doors cannot disagree about who
  * is calling or whether a mutation carried its CSRF pair.
  */
 export interface RequestAuth {
@@ -30,51 +31,24 @@ export interface RequestAuth {
 /**
  * Reads the access token from the httpOnly cookie, falling back to a bearer header.
  *
- * The cookie is what the browser uses - read with lacewing's readTokenCookie,
- * which also rejects malformed values. The header is for everything else -
- * curl, another service, a mobile app - and goes through parseBearer: strict
- * RFC 6750, exactly one `Bearer <token>`, no query-string tokens, no
- * whitespace tricks.
+ * The cookie is what the browser uses. The header is for everything else - curl, another
+ * service, a mobile app - and goes through parseBearer: strict RFC 6750, exactly one
+ * `Bearer <token>`.
  *
- * A bad or expired token is not an error here, it just means "anonymous". Turning that
- * into a 401 is the procedure's job, and only for procedures that require a user.
+ * A refused token is not an error here, it means "anonymous" (auth/jwt.ts logs why).
+ * Turning that into a 401 is the route's job, and only for routes that require a user: a
+ * browser whose access token has expired still has to reach auth.refresh.
  */
-async function resolveActor(
-	req: Request,
-): Promise<{ actor: Actor | null; source: ActorSource | null }> {
-	let token = readTokenCookie(req, ACCESS_COOKIE);
-	let source: ActorSource = "cookie";
-
-	if (!token && req.headers.get("authorization") !== null) {
-		try {
-			token = parseBearer(req);
-			source = "bearer";
-		} catch {
-			// A malformed Authorization header is anonymous, same as a bad token.
-			return { actor: null, source: null };
-		}
-	}
-
-	if (!token) return { actor: null, source: null };
-
-	try {
-		const payload = await verifyAccessToken(token);
-
-		return {
-			actor: { id: payload.sub, email: payload.email, role: payload.role },
-			source,
-		};
-	} catch {
-		return { actor: null, source: null };
-	}
-}
-
-export async function resolveRequestAuth(req: Request): Promise<RequestAuth> {
-	const { actor, source } = await resolveActor(req);
+export async function resolveRequestAuth(req: Request, log: Logger): Promise<RequestAuth> {
+	const cookie = readTokenCookie(req, ACCESS_COOKIE);
+	const actor = await identify(
+		log,
+		() => cookie ?? (req.headers.has("authorization") ? parseBearer(req) : undefined),
+	);
 
 	return {
 		actor,
-		actorSource: source,
+		actorSource: actor && (cookie ? "cookie" : "bearer"),
 		// Both read with lacewing's readTokenCookie rather than a general
 		// cookie parser, for the duplicate-name case. Nothing settles whether
 		// the first or the last `csrf_token=` wins when a header carries two,

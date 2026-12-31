@@ -7,7 +7,9 @@ import type { Database } from "./db";
 import { requestContext } from "./http/request";
 import { type Logger, requestIdFrom } from "./lib/logger";
 import { buildOpenApiDocument } from "./openapi";
-import { restApi } from "./rest";
+import { authRoutes } from "./rest/auth";
+import { httpErrors } from "./rest/errors";
+import { postRoutes } from "./rest/posts";
 import { createContextFactory } from "./trpc/context";
 import { appRouter } from "./trpc/routers";
 
@@ -49,9 +51,7 @@ export function createApp({ db, log: root }: AppDeps) {
 			// it, and one access line. /trpc is skipped here - it logs itself, per procedure,
 			// which is strictly more useful. See the note on `.mount` below.
 			.use(requestContext)
-			.onAfterHandle(({ set, requestId }) => {
-				set.headers["x-request-id"] = requestId;
-			})
+			.use(httpErrors(root))
 			.onAfterResponse(({ request, set, requestId, startedAt, path }) => {
 				if (path.startsWith("/trpc")) return;
 
@@ -68,14 +68,9 @@ export function createApp({ db, log: root }: AppDeps) {
 				);
 			})
 
-			// REST twins of the core procedures, under /api/v1. They map and log their own
-			// errors, so they are mounted before the catch-all below - an Elysia hook only
-			// reaches routes registered after it.
-			.use(restApi({ db, log: root }))
-
-			.onError(({ code, error, path, requestId }) => {
-				root.error({ requestId, code, path, err: error }, "unhandled request error");
-			})
+			// REST twins of the core procedures, under /api/v1.
+			.use(authRoutes({ db, log: root }))
+			.use(postRoutes({ db, log: root }))
 
 			// A plain Elysia route. Elysia and tRPC share the same server - use plain routes
 			// for what a load balancer hits directly.

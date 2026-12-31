@@ -4,6 +4,8 @@ export default defineConfig({
 	test: {
 		include: ["src/**/*.test.ts"],
 		setupFiles: ["src/test/setup.ts"],
+		// Every worker runs its own Postgres; one per core can exhaust memory.
+		maxWorkers: 2,
 		// Tests never touch the docker-compose database - they run against PGlite, an
 		// in-process Postgres. These values only exist to satisfy env validation.
 		env: {

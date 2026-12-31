@@ -3,7 +3,6 @@ import type { AppDeps } from "../app";
 import { CreatePostInput, ListPostsInput, PostIdInput } from "../models/post";
 import { createPost, getPost, listPosts } from "../services/post.service";
 import { restContext, signedIn } from "./context";
-import { restErrors } from "./errors";
 
 /**
  * REST twins of post.list, post.byId and post.create. post.update and post.delete stay
@@ -16,7 +15,6 @@ import { restErrors } from "./errors";
  */
 export function postRoutes(deps: AppDeps) {
 	return new Elysia({ prefix: "/api/v1" })
-		.use(restErrors(deps.log))
 		.use(restContext(deps))
 		.get("/posts", ({ ctx, query }) => listPosts(ctx, query), {
 			query: ListPostsInput,

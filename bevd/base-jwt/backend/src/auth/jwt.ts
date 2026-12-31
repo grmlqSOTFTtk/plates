@@ -1,4 +1,4 @@
-import { jwtVerify, SignJWT } from "jose";
+import { errors, jwtVerify, SignJWT } from "jose";
 import { env } from "../config/env";
 import type { UserRole } from "../db/schema";
 import { AppError } from "../lib/errors";
@@ -60,7 +60,8 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenPaylo
 
 		return { sub, email, role: role as UserRole };
 	} catch (error) {
-		if (error instanceof AppError) throw error;
+		// jose's word for a refused token. Anything else is a fault of ours, not a 401.
+		if (!(error instanceof errors.JOSEError)) throw error;
 
 		throw new AppError("UNAUTHORIZED", "Invalid or expired access token");
 	}
