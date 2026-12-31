@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # The version in backend/Dockerfile, so the tests run on what ships.
+          bun-version: 1.5.x
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Lint + format
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      # Tests run against PGlite (Postgres in-process), so no database service here.
+      - name: Test
+        run: bun run test
+
+      # Frontend only - the backend ships as TypeScript and is not bundled.
+      - name: Build
+        run: bun run build
+
+      # Everything above this line passes on an image that cannot build or start: the tests
+      # import src/ directly and never use the Dockerfile. Nothing is pushed.
+      #
+      # No database is needed: pg connects lazily, so /health responds without one.
+      - name: Build the image
+        run: docker build --tag app --file backend/Dockerfile .
+
+      - name: Start the image and ask for /health
+        run: |
+          docker run --detach --name app --publish 3000:3000 \
+            --env DATABASE_URL=postgres://unused:unused@localhost:5432/unused \
+            --env CORS_ORIGIN=http://localhost:5173 \
+            app
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
+            http://localhost:3000/health || { docker logs app; exit 1; }

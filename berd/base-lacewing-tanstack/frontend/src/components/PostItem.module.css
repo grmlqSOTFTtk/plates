@@ -1,0 +1,37 @@
+.post {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1rem;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+}
+
+.content {
+	flex: 1 1 12rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.content p {
+	margin: 0.35rem 0 0;
+}
+
+.content p:not([role="alert"]) {
+	color: var(--muted);
+}
+
+.actions {
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-start;
+}
+
+.live {
+	background: var(--live);
+}
+
+.draft {
+	background: var(--draft);
+}

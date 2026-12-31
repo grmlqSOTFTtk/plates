@@ -1,9 +1,9 @@
 # Serving your own JWKS when your keys are symmetric (HMAC)
 
-Both lacewing templates (`express-ts/base-backend-lacewing`, `bevd/base-lacewing`) sign
-with an HMAC secret from the environment. When a second service needs to verify those
-tokens, "point it at a JWKS endpoint" is the usual answer, and with symmetric keys it
-publishes your signing key.
+The lacewing templates (`express-ts/base-backend-lacewing`, `bevd/base-lacewing`,
+`berd/base-lacewing` and its `-tanstack` twin) sign with an HMAC secret from the
+environment. When a second service needs to verify those tokens, "point it at a JWKS
+endpoint" is the usual answer, and with symmetric keys it publishes your signing key.
 
 An asymmetric JWKS entry holds a public key, which only lets the reader verify. A
 symmetric (`kty: "oct"`) entry holds the secret itself: the `k` field is your signing key,

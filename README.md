@@ -12,7 +12,7 @@ More importantly this is why we are not really using a lot of cooler new hippier
 
 That said, I might be open to adding microservice templates of various languages in this repo.
 
-The full-stack `bevd/` templates and their Vue frontend came later, because enough people
+The full-stack `bevd/` (Vue) and `berd/` (React) templates came later, because enough people
 asked for something they could point a browser at without wiring up a second repo. They
 are still services underneath, with the logic in the services and the transports only
 translating.
@@ -45,6 +45,16 @@ These share the ESLint, TypeScript, `.editorconfig`, lefthook and CI config in
 See [`bevd/`](./bevd). These use Biome instead of `standard/`'s ESLint; that README says
 why and lists the gotchas.
 
+### Full-stack: Bun + Elysia + React + Drizzle
+
+| Template | Auth | Notes |
+| --- | --- | --- |
+| `berd/base-lacewing` | JWT via [lacewing](https://github.com/Smiduweorc/lacewing) + roles + CSRF | The backend of `bevd/base-lacewing` with a React 19 frontend on TanStack Query. TypeScript 7 only. |
+| `berd/base-tanstack` | none | The backend of `bevd/base`, with TanStack Router and Query. |
+| `berd/base-lacewing-tanstack` | as `berd/base-lacewing` | The same with TanStack Router: a page per post, a sign-in page, and an admin page behind a redirect. |
+
+See [`berd/`](./berd).
+
 ## Grab a template
 
 degit pulls a single folder, with no git history:
@@ -76,7 +86,8 @@ git init
 
 ## Then
 
-A `bevd/` template runs on Bun; follow [its README](./bevd).
+A `bevd/` or `berd/` template runs on Bun; follow the README in [`bevd/`](./bevd) or
+[`berd/`](./berd).
 
 An `express-ts/` template needs Node 26 (see `.nvmrc`):
 

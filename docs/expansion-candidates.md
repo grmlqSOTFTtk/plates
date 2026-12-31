@@ -60,11 +60,10 @@ Every template is request/response only. Services in a fleet also talk asynchron
 
 ## Tier 4: frontend
 
-`bevd/` is Vue only.
+`bevd/` is Vue and `berd/` is React.
 
 | Candidate | Case for |
 | --- | --- |
-| React + Vite + [TanStack Query](https://tanstack.com/query) | A second client against the same tRPC router, in the same template, with the backend unchanged. `@trpc/tanstack-react-query` is the common path. |
 | [Nuxt](https://nuxt.com) | SSR, routing and data fetching for people who outgrow the Vue SPA. |
 | [SvelteKit](https://svelte.dev/docs/kit) | Only if there is appetite for a third framework. Smaller audience than the two above. |
 | [Tailwind](https://tailwindcss.com) v4 | Plain `style.css` stays the default, but Tailwind is a common ask and v4 needs no config file, so the diff is small. |

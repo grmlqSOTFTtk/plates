@@ -1,0 +1,17 @@
+.panel {
+	display: grid;
+	gap: 1rem;
+	padding: 1.5rem;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+}
+
+.modes {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.modes [aria-pressed="true"] {
+	border-color: var(--accent);
+	color: var(--accent);
+}

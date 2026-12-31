@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package berd.user.v1;
+
+import "auth.proto";
+
+// Admin only, every method. A missing token is UNAUTHENTICATED; a valid token belonging
+// to an ordinary user is PERMISSION_DENIED.
+service UserService {
+	rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+	rpc SetUserRole(SetUserRoleRequest) returns (berd.auth.v1.User);
+	rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
+}
+
+message ListUsersRequest {
+	// Unset means 0 in proto3, which the server reads as "use the default".
+	int32 limit = 1;
+	// The id of the last user received. Empty for the first page.
+	string cursor = 2;
+}
+
+message ListUsersResponse {
+	repeated berd.auth.v1.User users = 1;
+}
+
+message SetUserRoleRequest {
+	string user_id = 1;
+	// "user" or "admin".
+	string role = 2;
+}
+
+message DeleteUserRequest {
+	string user_id = 1;
+}
+
+message DeleteUserResponse {
+	string id = 1;
+}

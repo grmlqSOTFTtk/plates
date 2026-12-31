@@ -53,10 +53,10 @@ if want npm; then
   done
 fi
 
-# bevd: bun workspaces (root + backend + frontend), single bun.lock at root
+# bevd, berd: bun workspaces (root + backend + frontend), single bun.lock at root
 if want bun; then
   need bun
-  for dir in "$ROOT"/bevd/*/; do
+  for dir in "$ROOT"/bevd/*/ "$ROOT"/berd/*/; do
     [[ -f "$dir/bun.lock" ]] || continue
     log "bun: ${dir#"$ROOT"/}"
     if [[ $DRY -eq 1 ]]; then

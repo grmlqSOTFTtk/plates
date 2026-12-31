@@ -15,9 +15,12 @@ updates:
       npm-minor-patch:
         update-types: [minor, patch]
 
-  # bevd templates (bun workspaces, bun.lock at the template root)
+  # bevd and berd templates (bun workspaces, bun.lock at the template root)
   - package-ecosystem: bun
     directories:
+      - /berd/base-lacewing
+      - /berd/base-lacewing-tanstack
+      - /berd/base-tanstack
       - /bevd/base
       - /bevd/base-jwt
       - /bevd/base-lacewing
@@ -40,6 +43,9 @@ updates:
   # Base images in Dockerfiles
   - package-ecosystem: docker
     directories:
+      - /berd/base-lacewing/backend
+      - /berd/base-lacewing-tanstack/backend
+      - /berd/base-tanstack/backend
       - /bevd/base/backend
       - /bevd/base-jwt/backend
       - /bevd/base-lacewing/backend
@@ -57,6 +63,9 @@ updates:
   # Images in compose files
   - package-ecosystem: docker-compose
     directories:
+      - /berd/base-lacewing
+      - /berd/base-lacewing-tanstack
+      - /berd/base-tanstack
       - /bevd/base
       - /bevd/base-jwt
       - /bevd/base-lacewing

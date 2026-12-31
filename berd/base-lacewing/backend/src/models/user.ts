@@ -1,0 +1,18 @@
+import { type } from "arktype";
+
+// The input contracts, apart from the services so that src/openapi can import them
+// without pulling in config/env. Services, the tRPC routers, the REST twins and the
+// OpenAPI registry all hold these same objects.
+
+export const ListUsersInput = type({
+	"limit?": "1 <= number.integer <= 100",
+	// The id of the last user you have. Leave it out for the first page.
+	"cursor?": "string.uuid",
+});
+
+export const SetRoleInput = type({
+	userId: "string.uuid",
+	role: "'user' | 'admin'",
+});
+
+export const UserIdInput = type({ userId: "string.uuid" });

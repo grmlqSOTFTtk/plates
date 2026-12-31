@@ -10,7 +10,7 @@ What each template runs on. Everything here is already in at least one template.
 | An HTTP service with login | `express-ts/base-backend-jwt` or `-lacewing` |
 | An HTTP service with login and a database | `express-ts/base-backend-jwt-prisma` |
 | Three transports over one set of services | `bevd/base` |
-| A frontend in the same repo | any `bevd/` template |
+| A frontend in the same repo | any `bevd/` template (Vue), or any `berd/` template (React) |
 
 ## Backend
 
@@ -47,7 +47,7 @@ Auth templates add:
 | Passwords | [argon2](https://github.com/ranisalt/node-argon2) | argon2id at the OWASP minimum, cost read from the environment so the tests can lower it. Prebuilt binaries. |
 | Refresh tokens | 256 random bits, SHA-256 in a `refresh_tokens` row | Rotated on every refresh, single use by conditional update, whole family revoked on reuse. |
 
-### `bevd/`: Bun + Elysia
+### `bevd/` and `berd/`: Bun + Elysia
 
 Take this one if you want tRPC or gRPC as well as REST. See
 [`bevd/README.md`](../bevd/README.md).
@@ -65,7 +65,9 @@ Take this one if you want tRPC or gRPC as well as REST. See
 
 ## Frontend
 
-Only the `bevd/` templates have one. It is a small working client.
+Only the `bevd/` and `berd/` templates have one. It is a small working client.
+
+### `bevd/`: Vue
 
 | Layer | Choice | Notes |
 | --- | --- | --- |
@@ -82,9 +84,22 @@ auth version of the frontend, `bevd/base-lacewing/frontend` has login, the role-
 admin UI and the browser half of double-submit CSRF in
 [`src/lib/trpc.ts`](../bevd/base-lacewing/frontend/src/lib/trpc.ts).
 
+### `berd/`: React
+
+| Layer | Choice | Notes |
+| --- | --- | --- |
+| Framework | [React 19](https://react.dev) | Function components and hooks. |
+| Build | [Vite](https://vite.dev) | Only the React plugin. |
+| API client | [@trpc/tanstack-react-query](https://trpc.io/docs/client/tanstack-react-query/setup) | The same router types, as TanStack Query options. |
+| Types | [TypeScript 7](https://www.typescriptlang.org) | `tsc` checks JSX itself, so TypeScript 6 is not installed. `bevd/` still needs it for vue-tsc. |
+| Tests | [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com/react) + [happy-dom](https://github.com/capricorn86/happy-dom) | The whole app renders; only `fetch` is replaced. |
+| Styling | CSS modules + `src/style.css` | Same custom properties as `bevd/`. |
+| State | [TanStack Query](https://tanstack.com/query) in `src/hooks/` | No separate store. |
+| Routing | [TanStack Router](https://tanstack.com/router), in the `-tanstack` templates | File-based, with typed links and search params. Loaders fill the TanStack Query cache. |
+
 ## Shared tooling
 
-| Concern | `express-ts/` | `bevd/` |
+| Concern | `express-ts/` | `bevd/`, `berd/` |
 | --- | --- | --- |
 | Lint | ESLint 10 (flat config) from [`standard/`](../standard); formatting via `.editorconfig` | [Biome](https://biomejs.dev) (`biome.jsonc`) |
 | Tests | [Jest](https://jestjs.io) + ts-jest + [supertest](https://github.com/ladjs/supertest) | [Vitest](https://vitest.dev) + [PGlite](https://pglite.dev) (Postgres in-process) |

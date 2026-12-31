@@ -1,0 +1,25 @@
+{
+	"compilerOptions": {
+		"target": "ESNext",
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"module": "Preserve",
+		"moduleResolution": "bundler",
+		"moduleDetection": "force",
+		"jsx": "react-jsx",
+		// "node" is here for two reasons: vite.config.ts runs in Node, and importing
+		// the backend's AppRouter pulls its source into this program, where `process`
+		// is referenced. Both are build-time only - no backend code reaches the bundle.
+		"types": ["vite/client", "node"],
+
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"noFallthroughCasesInSwitch": true,
+		"verbatimModuleSyntax": true,
+
+		"noEmit": true,
+		"skipLibCheck": true
+	},
+	"include": ["src", "vite.config.ts", "vitest.config.ts"]
+}
