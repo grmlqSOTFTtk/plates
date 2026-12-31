@@ -34,7 +34,7 @@ frontend, and why. Read it if you are choosing between them.
 | `express-ts/base-backend` | none | Express 5 + TypeScript. No async wrapper: Express 5 forwards rejected handlers to the error handler. |
 | `express-ts/base-backend-jwt` | JWT (cookies + CSRF) | Adds auth routes. |
 | `express-ts/base-backend-lacewing` | JWT via [lacewing](https://github.com/Smiduweorc/lacewing) (cookies + CSRF) | `base-backend-jwt` rebuilt on lacewing: profiles, access/refresh `typ` split, revocation, hardened cookies. |
-| `express-ts/base-backend-jwt-prisma` | JWT (cookies + CSRF), real accounts | The only `express-ts` template with a database: Postgres through Prisma 7, argon2id passwords, rotated refresh tokens with reuse detection, tests against a real Postgres. Start here if you need persistence. |
+| `express-ts/base-backend-jwt-prisma` | JWT (cookies + CSRF), real accounts | The only `express-ts` template with a database: Postgres through Prisma 8, argon2id passwords, rotated refresh tokens with reuse detection, tests against a real Postgres. Start here if you need persistence. |
 
 These share the ESLint, TypeScript, `.editorconfig`, lefthook and CI config in
 [`standard/`](./standard). Read its README before changing any of it.
@@ -83,7 +83,7 @@ git init
 
 A `bevd/` template runs on Bun; follow [its README](./bevd).
 
-An `express-ts/` template needs Node 24 (see `.nvmrc`):
+An `express-ts/` template needs Node 26 (see `.nvmrc`):
 
 ```sh
 npm install   # also installs the git hooks

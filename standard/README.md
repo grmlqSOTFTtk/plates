@@ -11,19 +11,19 @@ the copies, so a fix made here has to be copied into the other templates by hand
 | `eslint.config.mjs` | Flat ESLint config: `js` + `typescript-eslint` recommended, type-aware. |
 | `tsconfig.json` | The whole of `src` plus tests. Used by the editor, ESLint and ts-jest. |
 | `tsconfig.build.json` | What ships. Extends the above, excludes tests, emits to `dist/`. |
-| `.nvmrc` | Node 24. CI reads it. |
+| `.nvmrc` | Node 26. CI reads it. |
 | `.gitignore` | Node/TypeScript ignores. Commits `.env.example`, ignores every other `.env`. |
 | `commitlint.config.js` | Conventional Commits. |
 | `lefthook.yml` | Git hooks: lints the commit message and staged files. |
 | `.vscode/` | ESLint autofix on save, project-wide type errors, a `tsc --watch` task that starts on folder open, recommended extensions. |
-| `.github/workflows/ci.yml` | Lint, typecheck, build, then test on Node 24. |
+| `.github/workflows/ci.yml` | Lint, typecheck, build, then test on Node 26. |
 
 ## Applying it to a template
 
 ```sh
 cp -r standard/. <template>/
 cd <template>
-npm i -D typescript @tsconfig/node24 \
+npm i -D typescript @tsconfig/node26 \
          eslint @eslint/js typescript-eslint globals \
          lefthook @commitlint/cli @commitlint/config-conventional
 ```
@@ -31,7 +31,7 @@ npm i -D typescript @tsconfig/node24 \
 CI calls `npm run lint`, `npm run typecheck`, `npm run build` and `npm test`, so the
 template's `package.json` needs those scripts (`build` is `tsc -p tsconfig.build.json`,
 `typecheck` is `tsc --noEmit`), `"prepare": "lefthook install"`, and
-`"engines": { "node": ">=24.0.0" }`.
+`"engines": { "node": ">=26.0.0" }`.
 
 ## Notes
 
@@ -49,21 +49,21 @@ the full one.
 npm runs no dependency install script that `package.json` has not decided on, and warns
 about each one. Every template lists them under `allowScripts`, all `false`, because none
 is needed: lefthook's postinstall repeats `prepare`, esbuild's only checks a binary its
-platform package already ships, argon2 loads its bundled prebuild, and Prisma generates
-through the template's own `postinstall`. `@scarf/scarf`, pulled in by
+platform package already ships, and argon2 loads its bundled prebuild. `@scarf/scarf`, pulled in by
 `swagger-ui-express`, sends install telemetry. After adding a dependency, run
 `npm install-scripts ls` and add whatever it lists.
 
 ### Other things to know
 
-- `@tsconfig/node24` must be a real devDependency. If TypeScript cannot resolve an
+- `@tsconfig/node26` must be a real devDependency. If TypeScript cannot resolve an
   `extends` target it does not error; it silently falls back to compiler defaults (no
   `esModuleInterop`, `target: es5`) and buries you in unrelated type errors. Keep its
   major in step with `.nvmrc`.
-- TypeScript is pinned `~6.0.3`. TypeScript 7 ships no compiler API: `ts-jest` declares
-  `typescript >=4.3 <7` and typescript-eslint caps its peer below 6.1, so 7 will not
-  install alongside them. `scripts/update-deps.sh` and Dependabot both hold it back.
-  Revisit when typescript-eslint supports 7.
+- TypeScript is installed twice. `typescript7` is the compiler: `tsc` in `build` and
+  `typecheck` is version 7. `typescript` is an alias of `@typescript/typescript6`, whose
+  command is `tsc6`, for tools that load the old compiler API, which 7 replaced:
+  typescript-eslint (peer below 6.1), `ts-jest` (below 7) and `vue-tsc`. Drop the alias
+  when they support 7.
 - Formatting is `.editorconfig` only: tabs, width 4, LF, final newline. There is no
   Prettier step. ESLint checks correctness, not layout.
 - `no-console` is an error. Templates ship a logger. The exception is bootstrap code that

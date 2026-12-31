@@ -25,7 +25,7 @@ Otherwise Tier 1 turns into dozens of folders that drift apart.
 | Candidate | Fills | Notes |
 | --- | --- | --- |
 | [Drizzle](https://orm.drizzle.team) in `express-ts/` | Only `base-backend-jwt-prisma` has a database; the others keep users in an in-memory `Map`. | Same ORM as `bevd/`, so one to document. It would share everything with the Prisma template except `db/`, `services/` and the migrations. |
-| [Prisma](https://www.prisma.io) | The same gap, for people who ask for it by name. | Done: `express-ts/base-backend-jwt-prisma`. Prisma 7 has no engine binary; what remains is the codegen step. |
+| [Prisma](https://www.prisma.io) | The same gap, for people who ask for it by name. | Done: `express-ts/base-backend-jwt-prisma`. Prisma 8 has no engine binary and no generated client. |
 | [Kysely](https://kysely.dev) | The same gap, for people who want a query builder and no ORM. | Cheapest to document, least asked for. |
 | [ioredis](https://github.com/redis/ioredis) | `base-backend-lacewing` uses lacewing's `MemoryRevocationStore`: revocations are lost on restart and never reach a second replica. That is a bug as soon as the service runs more than one process. | A `RedisRevocationStore` is a small adapter. The same Redis would serve rate limiting below. |
 | [OpenTelemetry](https://opentelemetry.io/docs/languages/js/) | No distributed tracing, in templates meant for microservices. | `@opentelemetry/sdk-node` + `auto-instrumentations-node` instruments Express, HTTP and pg with little code. Pair with Jaeger or Tempo in `docker-compose.yml`. |

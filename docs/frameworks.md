@@ -20,7 +20,7 @@ Node and Express, the stack most people already know.
 
 | Layer | Choice | Notes |
 | --- | --- | --- |
-| Runtime | Node 24+ (`.nvmrc`) | |
+| Runtime | Node 26+ (`.nvmrc`) | |
 | HTTP | [Express 5](https://expressjs.com) | v5 passes rejected async handlers to the error handler, so there is no `asyncHandler` wrapper. |
 | Validation | [zod](https://zod.dev) v4 | Parses at the edge and returns the parsed type. |
 | Errors | [http-errors](https://github.com/jshttp/http-errors) | Thrown status codes; one error middleware turns them into responses. |
@@ -43,7 +43,7 @@ Auth templates add:
 
 | Layer | Choice | Notes |
 | --- | --- | --- |
-| Database | [Prisma](https://www.prisma.io) 7 + Postgres, over [@prisma/adapter-pg](https://www.prisma.io/docs/orm/overview/databases/postgresql) | No engine binary in Prisma 7; the pool is node-postgres' and its timeouts are in `config/env.ts`. Every query lives in `services/`. |
+| Database | [Prisma](https://www.prisma.io) 8 + Postgres | No engine binary and no generated client, only a committed contract; the pool is node-postgres' and its timeouts are in `config/env.ts`. Every query lives in `services/`. |
 | Passwords | [argon2](https://github.com/ranisalt/node-argon2) | argon2id at the OWASP minimum, cost read from the environment so the tests can lower it. Prebuilt binaries. |
 | Refresh tokens | 256 random bits, SHA-256 in a `refresh_tokens` row | Rotated on every refresh, single use by conditional update, whole family revoked on reuse. |
 
@@ -54,7 +54,7 @@ Take this one if you want tRPC or gRPC as well as REST. See
 
 | Layer | Choice | Notes |
 | --- | --- | --- |
-| Runtime | [Bun](https://bun.sh) 1.3+ | Runs TypeScript directly; package manager and workspaces in one binary. |
+| Runtime | [Bun](https://bun.sh) 1.5+ | Runs TypeScript directly; package manager and workspaces in one binary. |
 | HTTP | [Elysia](https://elysiajs.com) | `.mount()`s the tRPC handler without an adapter. |
 | RPC | [tRPC 11](https://trpc.io) | The frontend imports the router type; no client codegen. |
 | RPC (service to service) | [@grpc/grpc-js](https://grpc.io/docs/languages/node/) | Separate port, HTTP/2, `.proto` files in `backend/proto/`. |
@@ -92,7 +92,7 @@ admin UI and the browser half of double-submit CSRF in
 | Git hooks | [lefthook](https://lefthook.dev) | lefthook |
 | Commits | [commitlint](https://commitlint.js.org) + Conventional Commits | same |
 | CI | GitHub Actions | GitHub Actions |
-| Local services | none | docker-compose (Postgres 17) |
+| Local services | none | docker-compose (Postgres 19) |
 
 Why `bevd/` uses Biome is in [`bevd/README.md`](../bevd/README.md). Tabs, double quotes,
 Conventional Commits and `.editorconfig` are the same on both sides.
