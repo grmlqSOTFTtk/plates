@@ -3,6 +3,7 @@ dist
 .git
 .gitignore
 .env
+.env.*
 Dockerfile
 README.md
 npm-debug.log

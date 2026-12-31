@@ -86,7 +86,7 @@ If nothing in front of the app does these, they are yours.
 ## Tests
 
 Supertest against the real Express app, no mocks in the request path. CI lints, builds and
-runs them on Node 24. It does not start the built artefact, and the container runs
+runs them on Node 26. It does not start the built artefact, and the container runs
 `node dist/main.js`, a path no test touches. The `bevd/` templates cover this with a CI
 step that boots the server and curls `/health`; the same step would work here.
 

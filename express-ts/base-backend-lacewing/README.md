@@ -12,7 +12,7 @@ npm install
 npm run dev   # loads .env.development, which has random dev-only secrets
 ```
 
-Node 24 or later (lacewing's minimum; see `.nvmrc`). For production:
+Node 26 or later (lacewing's minimum; see `.nvmrc`). For production:
 
 ```bash
 cp .env.production.example .env.production

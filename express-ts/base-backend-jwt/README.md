@@ -11,7 +11,7 @@ npm install
 npm run dev   # loads .env.development, which has dev-only secrets
 ```
 
-Node 24 (`.nvmrc`). For production, `cp .env.production.example .env.production` and set
+Node 26 (`.nvmrc`). For production, `cp .env.production.example .env.production` and set
 the four secrets; `npm start` runs the build with that file.
 
 ## Delete first

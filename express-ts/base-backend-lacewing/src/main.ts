@@ -1,16 +1,27 @@
+import { createServer } from "node:http";
 import { createApp } from "./app";
 import { env } from "./config/env";
+import { checkTokenConfig } from "./middleware/auth";
 import logger from "./utils/logger";
 
-const app = createApp();
+const server = createServer(createApp());
 
-const server = app.listen(env.PORT, () => {
-	logger.info(`Server running on port ${env.PORT}`);
-	logger.info(`Environment: ${env.NODE_ENV}`);
-	if (env.NODE_ENV !== "production") {
-		logger.info(`API docs available at http://localhost:${env.PORT}/docs`);
-	}
-});
+checkTokenConfig()
+	.then(() => {
+		server.listen(env.PORT, () => {
+			logger.info(`Server running on port ${env.PORT}`);
+			logger.info(`Environment: ${env.NODE_ENV}`);
+			if (env.NODE_ENV !== "production") {
+				logger.info(`API docs available at http://localhost:${env.PORT}/docs`);
+			}
+		});
+	})
+	.catch((error: Error) => {
+		logger.error("Refusing to start: token configuration", {
+			error: error.message,
+		});
+		process.exitCode = 1;
+	});
 
 /**
  * `code` is what the process exits with once the server has closed, and it is the

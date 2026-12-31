@@ -15,12 +15,15 @@ describe("errorHandler with unwrapped handlers", () => {
 	app.get("/throws", () => {
 		throw createError(404, "Thing not found");
 	});
+	app.post("/json", express.json(), (_req, res) => {
+		res.json({});
+	});
 	app.use(errorHandler);
 
-	const logError = jest.spyOn(logger, "error").mockImplementation(() => logger);
+	const log = jest.spyOn(logger, "log").mockImplementation(() => logger);
 
 	afterEach(() => {
-		logError.mockClear();
+		log.mockClear();
 	});
 
 	it("turns a rejected async handler into a logged 500", async () => {
@@ -31,7 +34,8 @@ describe("errorHandler with unwrapped handlers", () => {
 			success: false,
 			message: "Internal server error",
 		});
-		expect(logError.mock.calls).toContainEqual([
+		expect(log.mock.calls).toContainEqual([
+			"error",
 			"database went away",
 			expect.objectContaining({ statusCode: 500, path: "/rejects", method: "GET" }),
 		]);
@@ -42,9 +46,23 @@ describe("errorHandler with unwrapped handlers", () => {
 
 		expect(response.status).toBe(404);
 		expect(response.body).toEqual({ success: false, message: "Thing not found" });
-		expect(logError.mock.calls).toContainEqual([
+		expect(log.mock.calls).toContainEqual([
+			"warn",
 			"Thing not found",
 			expect.objectContaining({ statusCode: 404, path: "/throws" }),
+		]);
+	});
+
+	it("answers a body that is not JSON with a 400, logged as a warning", async () => {
+		const response = await request(app)
+			.post("/json")
+			.set("Content-Type", "application/json")
+			.send("{not json");
+
+		expect(response.status).toBe(400);
+		expect(response.body.success).toBe(false);
+		expect(log.mock.calls).toEqual([
+			["warn", expect.any(String), expect.objectContaining({ statusCode: 400 })],
 		]);
 	});
 });

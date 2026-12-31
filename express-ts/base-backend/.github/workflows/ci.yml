@@ -26,8 +26,8 @@ jobs:
         name: lint, typecheck & build
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: ".nvmrc"
                   cache: "npm"
@@ -47,12 +47,27 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                node-version: [24.x]
+                node-version: [26.x]
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: ${{ matrix.node-version }}
                   cache: "npm"
             - run: npm ci
             - run: npm test
+
+    # The tests import src/ and never use the Dockerfile, so an image that cannot
+    # build or start passes them all. Nothing is pushed.
+    image:
+        name: image builds & starts
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - run: docker build --tag app .
+            - name: Start it and ask for /health
+              run: |
+                  docker run --detach --name app --publish 3000:3000 \
+                      app
+                  curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
+                      http://localhost:3000/api/v1/health || { docker logs app; exit 1; }

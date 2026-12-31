@@ -1,18 +1,20 @@
 # Build stage
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm ci
+# --ignore-scripts keeps `prepare` (lefthook) from running in a directory that
+# is not a git repository. Nothing else here needs an install script.
+RUN npm ci --ignore-scripts
 
 COPY . .
 
 RUN npm run build
 
 # Production stage
-FROM node:22-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
@@ -25,7 +27,8 @@ ENV PORT=3000
 
 COPY package*.json ./
 
-RUN npm ci --omit=dev
+# Same reason as above, and lefthook is a devDependency, so it is not even here.
+RUN npm ci --omit=dev --ignore-scripts
 
 COPY --from=builder /app/dist ./dist
 

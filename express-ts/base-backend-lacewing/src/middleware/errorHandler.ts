@@ -11,13 +11,15 @@ export const errorHandler = (
 	res: Response,
 	_next: NextFunction
 ): void => {
-	const isHttpError = err instanceof HttpError;
+	// Not instanceof: body-parser decorates the SyntaxError from JSON.parse with a
+	// status rather than constructing an HttpError, and that is a 400, not a 500.
+	const isHttpError = createError.isHttpError(err);
 	const statusCode = isHttpError ? err.statusCode : 500;
 	const expose = isHttpError ? err.expose : false;
 
-	logger.error(err.message, {
+	logger.log(statusCode >= 500 ? "error" : "warn", err.message, {
 		statusCode,
-		stack: err.stack,
+		...(statusCode >= 500 && { stack: err.stack }),
 		path: req.path,
 		method: req.method,
 		expose,

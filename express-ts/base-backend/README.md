@@ -10,7 +10,7 @@ npm install
 npm run dev   # loads .env.development
 ```
 
-Node 24 (`.nvmrc`). For production, `cp .env.production.example .env.production`;
+Node 26 (`.nvmrc`). For production, `cp .env.production.example .env.production`;
 `npm start` runs the build with that file.
 
 ## Delete first

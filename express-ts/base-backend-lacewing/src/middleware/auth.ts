@@ -97,6 +97,17 @@ export const verifyRefreshToken = async (token: string): Promise<AuthUser> => {
 	return toAuthUser(payload);
 };
 
+/**
+ * Signs and verifies one token of each kind, so a secret that fails the entropy
+ * check or a lifetime lacewing refuses stops the boot. Found on a request
+ * instead, a weak secret is a JWTError and reads as the caller's bad token.
+ */
+export const checkTokenConfig = async (): Promise<void> => {
+	const claims = { userId: "boot-check", email: "" };
+	await verifyAccessToken(await generateAccessToken(claims));
+	await verifyRefreshToken(await generateRefreshToken(claims));
+};
+
 /** Revoke by jti; jwtVerify consults the store after every other check passes. */
 export const revokeToken = async (
 	token: Pick<AuthUser, "jti" | "exp">

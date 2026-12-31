@@ -33,8 +33,8 @@ let kit: Promise<AuthKit> | undefined;
 
 const build = async (): Promise<AuthKit> => {
 	// importKey entropy-checks HMAC secrets: a human-chosen string like
-	// "my-secret-password" throws EntropyCheckFailed and the app refuses
-	// to boot. `npm run secrets` prints ones that pass.
+	// "my-secret-password" throws ENTROPY_CHECK_FAILED, which checkTokenConfig
+	// turns into a refusal to boot. `npm run secrets` prints ones that pass.
 	const accessKey = await importKey(env.JWT_SECRET, "HS256");
 	const refreshKey = await importKey(env.JWT_REFRESH_SECRET, "HS256");
 
