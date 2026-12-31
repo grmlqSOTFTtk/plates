@@ -122,7 +122,10 @@ describe("a token config that cannot work", () => {
 
 	it("is a logged 500 on REST and tRPC, not a silent sign-out", async () => {
 		const { createApp } = await withEnv("JWT_SECRET", "a".repeat(48));
-		const { db } = createDatabase("postgres://unused:unused@127.0.0.1:1/unused");
+		const { db } = createDatabase(
+			"postgres://unused:unused@127.0.0.1:1/unused",
+			recordingLogger().log,
+		);
 
 		for (const path of ["/api/v1/auth/me", "/trpc/auth.me"]) {
 			const { log, lines } = recordingLogger();

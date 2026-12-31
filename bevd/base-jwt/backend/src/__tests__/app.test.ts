@@ -3,6 +3,7 @@ import { createDatabase, type Database } from "../db";
 import { ACCESS_COOKIE } from "../http/cookies";
 import { testApp } from "../test/app";
 import { createTestDatabase } from "../test/db";
+import { recordingLogger } from "../test/log";
 
 /**
  * The full HTTP path through Elysia with `app.handle()` - no port is bound. This is what
@@ -111,7 +112,10 @@ describe("app over http", () => {
 		// A database that is not there. The driver throws a real error deep inside a
 		// procedure, which is exactly the case that used to hand the client the failing
 		// SQL, its parameters and a stack trace.
-		const { db: missing } = createDatabase("postgres://nobody:hunter2@127.0.0.1:59999/nope");
+		const { db: missing } = createDatabase(
+			"postgres://nobody:hunter2@127.0.0.1:59999/nope",
+			recordingLogger().log,
+		);
 		const broken = testApp(missing);
 
 		const response = await broken.handle(

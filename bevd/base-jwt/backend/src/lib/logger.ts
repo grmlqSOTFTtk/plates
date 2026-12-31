@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { DrizzleQueryError } from "drizzle-orm";
 import pino, { type Logger } from "pino";
 import { env } from "../config/env";
 
@@ -31,6 +32,23 @@ const REDACT = [
 ];
 
 /**
+ * Drizzle puts the query's parameters in the error message, and tRPC copies that message
+ * into its own error: emails and password hashes would land in the log. Only the SQL and
+ * what Postgres said about it are kept.
+ */
+export function serializeError(error: Error): unknown {
+	for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {
+		if (cause instanceof DrizzleQueryError) {
+			const { message, stack, code } = (cause.cause ?? {}) as Partial<NodeJS.ErrnoException>;
+
+			return { type: "DrizzleQueryError", message, code, query: cause.query, stack };
+		}
+	}
+
+	return pino.stdSerializers.err(error);
+}
+
+/**
  * NDJSON on stdout - one object per line, which is what every log shipper wants and what
  * `docker logs` will hand them. In development that is unreadable, so it goes through
  * pino-pretty instead.
@@ -42,6 +60,7 @@ const REDACT = [
 export const logger: Logger = pino({
 	level: env.LOG_LEVEL,
 	base: { service: env.SERVICE_NAME, env: env.NODE_ENV },
+	serializers: { err: serializeError },
 	redact: { paths: REDACT, censor: "[redacted]" },
 	...(env.NODE_ENV === "development"
 		? {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createDatabase } from "../../db";
 import { testApp } from "../../test/app";
 import { createTestDatabase } from "../../test/db";
+import { recordingLogger } from "../../test/log";
 
 const json = (body: unknown): RequestInit => ({
 	method: "POST",
@@ -102,7 +103,10 @@ describe("REST /api/v1/posts", () => {
 	});
 
 	it("never leaks internals when the database is gone", async () => {
-		const { db } = createDatabase("postgres://nobody:hunter2@127.0.0.1:59999/nope");
+		const { db } = createDatabase(
+			"postgres://nobody:hunter2@127.0.0.1:59999/nope",
+			recordingLogger().log,
+		);
 		const broken = testApp(db);
 
 		const response = await broken.handle(

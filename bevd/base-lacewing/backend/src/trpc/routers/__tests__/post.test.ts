@@ -54,6 +54,18 @@ describe("post authorization", () => {
 		expect(adminSees).toHaveLength(2);
 	});
 
+	it("reports someone else's draft as NOT_FOUND when changing it too", async () => {
+		const draft = await callerAs(db, actorFor(alice)).post.create({ title: "S", body: "x" });
+		const asBob = callerAs(db, actorFor(bob));
+
+		await expect(asBob.post.update({ id: draft.id, title: "x" })).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+		await expect(asBob.post.delete({ id: draft.id })).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+	});
+
 	it("reports someone else's draft as NOT_FOUND, not FORBIDDEN", async () => {
 		const draft = await callerAs(db, actorFor(alice)).post.create({
 			title: "Secret",

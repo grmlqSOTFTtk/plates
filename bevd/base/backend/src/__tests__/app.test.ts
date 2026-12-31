@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createDatabase } from "../db";
 import { testApp } from "../test/app";
 import { createTestDatabase } from "../test/db";
+import { recordingLogger } from "../test/log";
 
 /**
  * These go through the real Elysia instance with `app.handle()` - no port is bound.
@@ -74,7 +75,10 @@ describe("app", () => {
 		// A database that is not there. The driver throws a real error deep inside a
 		// procedure, which is exactly the case that used to hand the client the failing
 		// SQL, its parameters and a stack trace.
-		const { db } = createDatabase("postgres://nobody:hunter2@127.0.0.1:59999/nope");
+		const { db } = createDatabase(
+			"postgres://nobody:hunter2@127.0.0.1:59999/nope",
+			recordingLogger().log,
+		);
 		const broken = testApp(db);
 
 		const response = await broken.handle(

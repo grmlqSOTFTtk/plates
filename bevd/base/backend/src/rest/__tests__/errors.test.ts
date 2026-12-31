@@ -70,7 +70,10 @@ describe("http errors", () => {
 	});
 
 	it("answers an unknown route with the same body, and logs it as a rejection", async () => {
-		const { db } = createDatabase("postgres://unused:unused@127.0.0.1:1/unused");
+		const { db } = createDatabase(
+			"postgres://unused:unused@127.0.0.1:1/unused",
+			recordingLogger().log,
+		);
 		const app = createApp({ db, log: recorded.log });
 
 		const response = await app.handle(new Request("http://localhost/nope"));

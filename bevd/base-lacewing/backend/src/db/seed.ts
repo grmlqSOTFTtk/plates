@@ -11,7 +11,7 @@ import { posts, users } from "./schema";
  * Passwords are hashed here exactly as registration would hash them - nothing in the
  * database, not even a seeded row, ever holds a plaintext password.
  */
-const { db, pool } = createDatabase(env.DATABASE_URL);
+const { db, pool } = createDatabase(env.DATABASE_URL, logger);
 
 const [admin, member] = await db
 	.insert(users)

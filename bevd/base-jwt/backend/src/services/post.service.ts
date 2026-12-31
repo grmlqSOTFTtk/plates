@@ -1,6 +1,5 @@
 import { and, desc, eq, or } from "drizzle-orm";
 import { type Actor, canMutate, requireActor } from "../auth/actor";
-import type { Database } from "../db";
 import { type Post, posts } from "../db/schema";
 import { AppError, parseInput } from "../lib/errors";
 import { CreatePostInput, ListPostsInput, PostIdInput, UpdatePostInput } from "../models/post";
@@ -76,14 +75,10 @@ export async function createPost(ctx: ServiceCtx, input: unknown): Promise<Post>
 }
 
 /** Loads a post and checks the actor may change it: their own, or they are an admin. */
-async function loadMutable(db: Database, actor: Actor | null, id: string): Promise<Post> {
-	const current = requireActor(actor);
-
-	const post = await db.query.posts.findFirst({ where: eq(posts.id, id) });
-
-	if (!post) {
-		throw new AppError("NOT_FOUND", `No post with id ${id}`);
-	}
+async function loadMutable(ctx: ServiceCtx, id: string): Promise<Post> {
+	const current = requireActor(ctx.actor);
+	// NOT_FOUND for a draft the caller may not see, as when reading it.
+	const post = await getPost(ctx, { id });
 
 	if (!canMutate(current, post.authorId)) {
 		throw new AppError("FORBIDDEN", "That post belongs to someone else");
@@ -95,7 +90,7 @@ async function loadMutable(db: Database, actor: Actor | null, id: string): Promi
 export async function updatePost(ctx: ServiceCtx, input: unknown): Promise<Post> {
 	const { id, ...changes } = parseInput(UpdatePostInput, input);
 
-	await loadMutable(ctx.db, ctx.actor, id);
+	await loadMutable(ctx, id);
 
 	if (Object.keys(changes).length === 0) {
 		throw new AppError("BAD_REQUEST", "Nothing to update");
@@ -117,7 +112,7 @@ export async function updatePost(ctx: ServiceCtx, input: unknown): Promise<Post>
 export async function deletePost(ctx: ServiceCtx, input: unknown): Promise<{ id: string }> {
 	const { id } = parseInput(PostIdInput, input);
 
-	await loadMutable(ctx.db, ctx.actor, id);
+	await loadMutable(ctx, id);
 
 	await ctx.db.delete(posts).where(eq(posts.id, id));
 

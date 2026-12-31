@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import type { Logger } from "../lib/logger";
 import * as schema from "./schema";
 
 export type Database = NodePgDatabase<typeof schema>;
@@ -10,8 +11,16 @@ export type Database = NodePgDatabase<typeof schema>;
  * The app builds its database in `src/index.ts` and passes it down, which is what
  * lets the tests swap in PGlite without touching a real server.
  */
-export function createDatabase(connectionString: string): { db: Database; pool: Pool } {
+export function createDatabase(
+	connectionString: string,
+	log: Pick<Logger, "warn">,
+): { db: Database; pool: Pool } {
 	const pool = new Pool({ connectionString });
+
+	// Without a listener, Postgres closing an idle connection (a restart, a failover) is an
+	// uncaught error that ends the process. The pool has already dropped the connection.
+	pool.on("error", (err) => log.warn({ err }, "idle database connection lost"));
+
 	const db = drizzle(pool, { schema });
 
 	return { db, pool };

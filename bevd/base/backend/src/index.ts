@@ -4,7 +4,7 @@ import { createDatabase } from "./db";
 import { createGrpcServer, startGrpcServer } from "./grpc/server";
 import { logger } from "./lib/logger";
 
-const { db, pool } = createDatabase(env.DATABASE_URL);
+const { db, pool } = createDatabase(env.DATABASE_URL, logger);
 
 // HTTP (Elysia: REST + tRPC) and gRPC are two doors into the same services. This is the
 // composition root: the only place that reads config, builds the database and the logger,

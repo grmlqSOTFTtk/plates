@@ -8,6 +8,7 @@ import { testApp } from "../../test/app";
 import { accessTokenFor, actorFor, seedUser } from "../../test/auth";
 import { callerAs, serviceCtx } from "../../test/context";
 import { createTestDatabase } from "../../test/db";
+import { recordingLogger } from "../../test/log";
 import type { ErrorBody } from "../error-body";
 
 describe("rest api", () => {
@@ -301,7 +302,10 @@ describe("rest api", () => {
 	});
 
 	it("never leaks internals when a query blows up", async () => {
-		const { db: missing } = createDatabase("postgres://nobody:hunter2@127.0.0.1:59999/nope");
+		const { db: missing } = createDatabase(
+			"postgres://nobody:hunter2@127.0.0.1:59999/nope",
+			recordingLogger().log,
+		);
 		const broken = testApp(missing);
 
 		const response = await broken.handle(

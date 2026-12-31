@@ -3,7 +3,7 @@ import { logger } from "../lib/logger";
 import { createDatabase } from "./index";
 import { posts } from "./schema";
 
-const { db, pool } = createDatabase(env.DATABASE_URL);
+const { db, pool } = createDatabase(env.DATABASE_URL, logger);
 
 const inserted = await db
 	.insert(posts)

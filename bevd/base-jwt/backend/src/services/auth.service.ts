@@ -137,9 +137,13 @@ export async function refresh(ctx: ServiceCtx, token: string | undefined): Promi
 	const tokenHash = hashRefreshToken(token);
 
 	return ctx.db.transaction(async (tx) => {
-		const stored = await tx.query.refreshTokens.findFirst({
-			where: and(eq(refreshTokens.tokenHash, tokenHash), isNull(refreshTokens.revokedAt)),
-		});
+		// One statement, not a read and then a write: of two requests holding the same
+		// token, the second waits here and then matches nothing.
+		const [stored] = await tx
+			.update(refreshTokens)
+			.set({ revokedAt: new Date() })
+			.where(and(eq(refreshTokens.tokenHash, tokenHash), isNull(refreshTokens.revokedAt)))
+			.returning();
 
 		if (!stored || stored.expiresAt.getTime() < Date.now()) {
 			ctx.log.info({ event: "auth.refresh.rejected" }, "refresh rejected");
@@ -152,11 +156,6 @@ export async function refresh(ctx: ServiceCtx, token: string | undefined): Promi
 		if (!user) {
 			throw new AppError("UNAUTHORIZED", "Invalid or expired refresh token");
 		}
-
-		await tx
-			.update(refreshTokens)
-			.set({ revokedAt: new Date() })
-			.where(eq(refreshTokens.id, stored.id));
 
 		ctx.log.info({ event: "auth.refresh", userId: user.id }, "session refreshed");
 

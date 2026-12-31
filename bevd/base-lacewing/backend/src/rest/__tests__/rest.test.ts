@@ -5,6 +5,7 @@ import { ACCESS_COOKIE, CSRF_COOKIE, REFRESH_COOKIE } from "../../http/cookies";
 import { accessTokenFor, seedUser } from "../../test/auth";
 import { createTestDatabase } from "../../test/db";
 import { checkedApp } from "../../test/http";
+import { recordingLogger } from "../../test/log";
 
 /**
  * The REST twins over app.handle(), every response checked against the OpenAPI
@@ -244,7 +245,10 @@ describe("rest api", () => {
 	});
 
 	it("never leaks internals when a query blows up", async () => {
-		const { db: missing } = createDatabase("postgres://nobody:hunter2@127.0.0.1:59999/nope");
+		const { db: missing } = createDatabase(
+			"postgres://nobody:hunter2@127.0.0.1:59999/nope",
+			recordingLogger().log,
+		);
 		const broken = checkedApp(missing);
 
 		const response = await broken.call("POST", "/api/v1/auth/login", {
